@@ -30,6 +30,14 @@ def require(condition: bool, message: str) -> None:
 
 
 def main() -> None:
+    from product_frontend import verify_product
+    product = verify_product()
+    product_record = json.loads((ROOT / "docs/product-ux-verification.json").read_text(encoding="utf-8"))
+    require(product_record.get("passed") is True, "current product UI evidence is missing or failed")
+    require(product_record.get("ui_manifest_sha256") == product["ui_manifest_sha256"],
+            "current product UI differs from the accepted build; rerun its acceptance")
+    require(product_record["browser"]["passed"] and product_record["real_video"]["passed"],
+            "current product needs both boundary tests and real-video acceptance")
     manifest = json.loads(MANIFEST.read_text(encoding="utf-8"))
     acceptance = manifest["acceptance"]
     files = manifest["files"]
@@ -42,6 +50,10 @@ def main() -> None:
         require(capabilities.status_code == 200, f"capabilities returned {capabilities.status_code}")
         h = health.json()
         c = capabilities.json()
+        presentation = client.get("/api/presentation")
+        require(presentation.status_code == 200, "default product UI is not mounted")
+        require(presentation.json().get("ui_manifest_sha256") == product["ui_manifest_sha256"],
+                "running service is using an older UI; restart the default service")
         require(h.get("status") == "ok", "service is not healthy")
         require(h.get("llm") == "disabled", "default runtime must keep LLM disabled")
         require(h.get("graph_version") == manifest["graph_version"], "graph version drift")
@@ -90,6 +102,12 @@ def main() -> None:
         "new_manual_labels": False,
         "vision_calls_started": 0,
         "llm_calls_started": 0,
+        "product_ui_version": product["version"],
+        "product_ui_manifest_sha256": product["ui_manifest_sha256"],
+        "product_browser_checks": len(product_record["browser"]["checks"]),
+        "product_real_video_stages": len(product_record["real_video"]["tools"]),
+        "product_ui_deepseek_tested": False,
+        "deepseek_ui_record_scope": "historical_frozen_ui",
     }
     output = OUT / "final-acceptance.json"
     output.write_text(json.dumps(result, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")

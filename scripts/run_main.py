@@ -78,6 +78,8 @@ def main():
     from cpr_agent.branch_vision import validate_pipeline
 
     validate_pipeline(settings)
+    from product_frontend import verify_product
+    product = verify_product()
     if args.check:
         print(
             json.dumps(
@@ -89,6 +91,7 @@ def main():
                     "graph_version": settings.graph_version,
                     "pipeline_sha256": validate_pipeline(settings),
                     "provider_calls": 0,
+                    "product_ui": product,
                 }
             )
         )
@@ -100,7 +103,10 @@ def main():
         f"CPR mainline http://127.0.0.1:{args.port} | M1-M5 | LLM {args.mode} | root .env loaded privately",
         flush=True,
     )
-    uvicorn.run(create_app(settings), host="127.0.0.1", port=args.port, workers=1)
+    app = create_app(settings)
+    from product_frontend import mount_product
+    mount_product(app)
+    uvicorn.run(app, host="127.0.0.1", port=args.port, workers=1)
 
 
 if __name__ == "__main__":

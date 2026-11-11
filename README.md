@@ -2,7 +2,7 @@
 
 单视角 CPR 训练错误分析与 Agent 辅助复盘系统。支持真实视频分析、错误提示与证据、参考视频对照、助手解释与摘要、历史恢复和下次练习关注点。
 
-**当前主线：`workspaces/m5-cascade-v1/`；启动脚本：`scripts/start.ps1`；端口：8013。** 根目录旧版 `backend/` 和历史说明供研究复现参考。
+**当前分析主线：`workspaces/m5-cascade-v1/`；默认产品界面：`frontend/product-v2/`；启动脚本：`scripts/start.ps1`；端口：8013。** 根目录旧版 `backend/` 和历史说明供研究复现参考。
 
 ## 组员首次运行（Windows）
 
@@ -10,7 +10,7 @@
 
 - Python **3.11**，`py -3.11 --version` 可用；Git for Windows。
 - 仓库及配套 Release 均公开，查看、克隆和下载无需登录 GitHub，也不需要邀请。
-- 完整新视频分析需要 **NVIDIA CUDA GPU**。开发机已验证 Windows、RTX 3070 Ti、16 GB RAM；首次 CUDA PyTorch 下载为数 GB，请预留至少 15 GB 磁盘。
+- 完整新视频分析需要 **NVIDIA CUDA GPU**；首次 CUDA PyTorch 下载为数 GB，请预留至少 15 GB 磁盘。
 - 已提供冻结的前端构建。首次运行 **不需要 Node.js，请勿执行旧 bootstrap.ps1 重建前端**。
 
 ```powershell
@@ -73,6 +73,17 @@ workspaces/m5-cascade-v1/data/public_cpr/rgb-acceptance-v1/records/SupC04--r00--
 
 首次真实视觉计算可能需要数分钟，取决于 GPU。无需自行训练或标注。
 
+### 默认界面的使用与恢复
+
+- 上传时显示传输和格式检查进度；只有点击 **Start review** 才开始视觉分析。空文件、不支持的格式和超限文件会给出明确提示。
+- 结果分别显示 **Flagged for review / Needs another look / Checked, not flagged / Not checked**。待复核与未检查不会算作动作合格，助手计数与结果区保持同一口径。
+- **Your practices** 可按视频名筛选；输入框草稿按每次练习保存，刷新后恢复，切换练习不会串用草稿。
+- 分析中刷新页面会恢复原任务；断网后提示恢复连接。若提交已经到达服务端但回复丢失，点击 **Recover submitted request**，沿用原请求编号确认结果，避免重新创建分析。刷新不会自动重放提交。
+- 视频播放、证据读取和已保存解释加载失败时各自提供重试入口；已有结果不会因此被清空。
+- 对明确的临时视觉或服务失败，界面提供 **Run this review again**，复用当前视频和已确认的目标，不要求重新上传；输入无效、上下文失效和超时预算不足仍显示对应处理方式。
+
+浏览器草稿仅存于本机浏览器；服务器历史记录保存在 SQLite。浏览器禁用本地存储时会提示，此时请保持页面打开直到提交确认。新界面独立校验完整性，保留原分析、标签、模型和已存报告版本。
+
 ## DeepSeek（可选，默认关闭）
 
 **没有 API key 也能启动和完成视觉分析。** 默认 Guided review 使用按钮、表单和证据模板；自由文字会要求确认结构化任务。
@@ -111,10 +122,15 @@ Agent 使用 12 节点 LangGraph 管理上下文、目标确认、工具执行�
 scripts/start.ps1                         统一启动入口
 scripts/setup_team.ps1                    首次安装入口
 scripts/team_assets.py                    资源下载、校验、安装
+scripts/product_frontend.py               默认界面完整性检查与挂载
+frontend/product-v2/
+  src/                                   当前默认界面源码
+  dist/                                  当前默认界面构建（直接可用）
+  integrity.json                         界面与分析版本绑定清单
 workspaces/m5-cascade-v1/
   backend/cpr_agent/                      当前 FastAPI / LangGraph / 模块接入
-  frontend/src/                          当前界面源码
-  frontend/dist/                         冻结且可直接使用的前端构建
+  frontend/src/                          原验收界面源码（保持冻结）
+  frontend/dist/                         原验收界面构建（保持冻结）
   experiments/                           冻结视觉与算法代码
   data/public_cpr/weights/                模型（Release）
   data/public_cpr/rgb-acceptance-v1/records/*/video.mp4
@@ -140,6 +156,30 @@ docs/                                    工程、算法与交接说明
 ```
 
 资源检查覆盖冻结文件和数据库；最终验收读取服务、演示入口和已有验收记录，不触发新推理或付费调用。已有记录验收和本机新视频推理是两项独立检查。
+
+修改默认界面时，在 `frontend/product-v2` 运行 `npm ci`、`npm run dev`（代理当前 8013 服务）进行开发；完成后运行 `npm run build`，再从仓库根目录执行 `.\.venv\Scripts\python.exe scripts/build_product_frontend.py`。重新构建后必须重新做界面验收，不能将旧验收记录当作新构建的证明；不要重建被冻结的分析工作区前端。
+
+## CPR-Coach 外部数据验证
+
+如果已将 CPR-Coach 解压到 `F:\CPR-Coach_Dataset`，可以先做只读数据审计：
+
+```powershell
+.\.venv\Scripts\python.exe scripts/cprcoach_dataset_audit.py F:\CPR-Coach_Dataset --lists testlist.txt
+```
+
+这会验证公开 `testlist.txt` 的帧数、标签范围和四视角配对，不会训练模型或修改数据集。当前产品只声明支持 CPR-Coach 的 11 个标签：`1,2,3,4,5,6,7,8,9,11,13`；公开数据中的 `10` 和 `12` 仍属于产品范围外。完整数据包若有未解压分片，审计会单独报告，不会把缺失样本当成模型错误。
+
+用 `ch0` 做单视角真实链路验证：
+
+```powershell
+.\.venv\Scripts\python.exe scripts/cprcoach_real_validation.py `
+  --dataset F:\CPR-Coach_Dataset `
+  --path CPR_Dataset_S0/C00_S0/r11/ch0 `
+  --path CPR_Dataset_S0/C01_S0/r11/ch0 `
+  --output data/cprcoach-validation/real-validation.json
+```
+
+脚本使用公开测试标签，把逐帧 JPG 临时编码为视频后通过默认 HTTP 工作台验证；不训练、不人工打标、不改变模型。当前输入契约仍是整段视频，超过 900 帧或 45 秒的公开样本会被明确拒绝，例如慢频率类别的部分样本，不应为了通过测试而静默裁剪。
 
 ## 常见问题
 

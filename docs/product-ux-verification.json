@@ -1,0 +1,125 @@
+{
+  "passed": true,
+  "checked_at": "2026-11-11T14:24:13.894411+00:00",
+  "version": "product-v2",
+  "files_checked": 33,
+  "ui_manifest_sha256": "dd44e04f49502ccfd7a28f730e8ae3cab5331cde4153f54898d16845a03d1c5c",
+  "analysis_pipeline_sha256": "4b98f9a009847580c82b50d5862b375b1a18917b190f5955957c1cb8b51ce4c8",
+  "scope": "Default UI, submission recovery and real-video user journey; no algorithm changes",
+  "analysis_files_and_private_config_unchanged": 244,
+  "module_sources_and_weights_unchanged": true,
+  "new_training": false,
+  "new_manual_labels": false,
+  "tests": {
+    "regression-tests.xml": {
+      "tests": 155,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "presentation-tests.xml": {
+      "tests": 11,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    }
+  },
+  "browser": {
+    "passed": true,
+    "checks": [
+      "Actual D02 calibrated states and four summary counts match the server",
+      "History search and clear restore saved practices",
+      "Message draft survives refresh and stays isolated to its practice",
+      "Offline state disables new submissions; reconnect restores reads without losing the draft",
+      "Lost POST response survives reload; explicit recovery uses the same key and body, creates one turn, zero CV calls",
+      "Empty / unsupported files rejected before upload; server rejects short MP4 without replacing the current practice",
+      "Unavailable video has a recovery action; saved findings remain visible; retry restores playback",
+      "Evidence loading failure supports explicit read-only recovery",
+      "Saved explanation supports read-only retry without issuing a new assistant turn",
+      "1512px desktop and 390px mobile have no page overflow; mobile navigation works",
+      "Upload entry explains local video handling and default external-call behavior before a user submits media",
+      "Temporary processing failures offer an explicit same-video retry without re-uploading",
+      "Corrupt browser restore values fall back safely; a run belonging to another practice is rejected before findings are displayed"
+    ],
+    "browser_errors": [],
+    "external_requests": [],
+    "faults": [
+      "Browser network offline / online",
+      "Drop response after server committed the turn",
+      "Media HTTP 410",
+      "Evidence HTTP 503",
+      "Explanation HTTP 503"
+    ],
+    "screenshots": [
+      "desktop-findings.png",
+      "offline-recovery.png",
+      "request-recovery.png",
+      "desktop-default.png",
+      "mobile-default.png"
+    ],
+    "ui_manifest_sha256": "dd44e04f49502ccfd7a28f730e8ae3cab5331cde4153f54898d16845a03d1c5c",
+    "recovered_run_id": "2370d408-4caa-4aed-a20f-2e81548c6d69",
+    "vision_calls": 0,
+    "llm_calls": 0
+  },
+  "real_video": {
+    "passed": true,
+    "browser_errors": [],
+    "checks": [
+      "New real public video upload is validated; no analysis starts before the user requests it",
+      "Polling interruption and page refresh recover the original in-flight analysis without creating a second run",
+      "Real default GPU stages complete successfully and the UI shows the requested coverage",
+      "Completed real review exports as a non-empty standalone HTML document",
+      "Recap reuses the completed analysis with zero extra vision calls; practice history contains exactly the analysis and recap"
+    ],
+    "snapshots": [
+      "real-progress.png",
+      "real-completed.png"
+    ],
+    "ui_manifest_sha256": "dd44e04f49502ccfd7a28f730e8ae3cab5331cde4153f54898d16845a03d1c5c",
+    "workspace": {
+      "session_id": "275cc71f-5426-4c31-8945-5b6fef42a0a5",
+      "clip_id": "645abe23-705b-4cae-a3f9-da67296f3aca",
+      "asset_id": "ff43479c-f38b-40e5-84b7-b4c27fb9c526",
+      "name": "video.mp4"
+    },
+    "run_id": "8482e113-908a-46f5-9b1d-07df0d649556",
+    "status": "completed",
+    "tools": [
+      {
+        "tool_id": "pose.extract",
+        "status": "succeeded",
+        "duration_ms": 65885.1
+      },
+      {
+        "tool_id": "skeleton.predict",
+        "status": "succeeded",
+        "duration_ms": 7610.04
+      },
+      {
+        "tool_id": "rgb.predict",
+        "status": "succeeded",
+        "duration_ms": 19253.31
+      },
+      {
+        "tool_id": "fusion.predict",
+        "status": "succeeded",
+        "duration_ms": 7273.42
+      }
+    ],
+    "export_bytes": 64678,
+    "recap_run_id": "8b0e49f1-6f02-4146-bf51-ad29f7efe1a9",
+    "llm_calls": 0
+  },
+  "deepseek_live_tested": false,
+  "limitations": [
+    "One real public CPR clip validates the engineering journey, not clinical accuracy or generalisation.",
+    "Default LLM mode is disabled; existing historical DeepSeek acceptance does not validate this UI build.",
+    "Practice search covers the 50 most recent records. Browser drafts require available local storage."
+  ],
+  "acceptance_script_hashes": {
+    "scripts/product_ux_acceptance.cjs": "5a7809b68562987b8c14d80e1b3cab7a93d0c322d9b9b2e132b4c692b737ba09",
+    "scripts/product_real_flow.cjs": "21edc615ce9f0bd4a4aab8765ceb7a493007d43064005fb33c58ef29a6ce4e9e",
+    "tests/test_product_frontend.py": "49d76d68767aad1faf2be67c9ec18ae96d00a5dce27e98c7111dc2d0633343a6"
+  }
+}

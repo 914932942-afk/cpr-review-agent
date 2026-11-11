@@ -129,7 +129,10 @@ def verify() -> dict:
         with sqlite3.connect(db.as_uri() + "?mode=ro", uri=True) as connection:
             if connection.execute("PRAGMA integrity_check").fetchone()[0] != "ok":
                 raise RuntimeError("Database check failed: " + filename)
+    from product_frontend import verify_product
+    product = verify_product()
     return {"passed": True, "checked_frozen_files": checked, "demo_cases": len(cases["cases"]),
+            "product_ui_version": product['version'], "product_ui_files_checked": product['files_checked'],
             "vision_or_llm_calls": 0}
 
 
