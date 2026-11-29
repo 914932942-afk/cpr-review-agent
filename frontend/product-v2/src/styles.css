@@ -149,7 +149,7 @@ p {
 }
 .app-shell {
   display: grid;
-  grid-template-columns: 226px minmax(0, 1fr);
+  grid-template-columns: clamp(254px, 23vw, 400px) minmax(0, 1fr);
   min-height: 100vh;
 }
 .app-sidebar {
@@ -1692,7 +1692,7 @@ details[open] > summary > svg:last-child {
 }
 @media (max-width: 1250px) {
   .app-shell {
-    grid-template-columns: 205px minmax(0, 1fr);
+    grid-template-columns: clamp(238px, 23vw, 288px) minmax(0, 1fr);
   }
   .product-main {
     padding: 27px 25px 20px;
@@ -1727,7 +1727,7 @@ details[open] > summary > svg:last-child {
 }
 @media (max-width: 1050px) {
   .app-shell {
-    grid-template-columns: 202px minmax(0, 1fr);
+    grid-template-columns: clamp(206px, 23vw, 242px) minmax(0, 1fr);
   }
   .review-layout {
     grid-template-columns: minmax(0, 1fr);

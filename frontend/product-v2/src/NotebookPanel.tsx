@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Icon from './Icon';
 import './review-workspace.css';
 
@@ -35,10 +35,14 @@ function storeDraft(sid: string, draft: Draft | null) {
 export default function NotebookPanel({
   sessionId,
   names,
+  suggestedIds,
+  onSuggestionUsed,
   onSaved,
 }: {
   sessionId: string;
   names: Record<string, string>;
+  suggestedIds: number[];
+  onSuggestionUsed: () => void;
   onSaved: () => void;
 }) {
   const [saved, setSaved] = useState<Notebook | null>(null);
@@ -49,6 +53,7 @@ export default function NotebookPanel({
     [saving, setSaving] = useState(false);
   const [conflict, setConflict] = useState(false),
     [refresh, setRefresh] = useState(0);
+  const pendingSave = useRef<{ body: string; key: string } | null>(null);
   const [category, setCategory] = useState('');
   const changed =
     !!saved && (note !== saved.note || JSON.stringify(items) !== JSON.stringify(saved.items));
@@ -71,11 +76,20 @@ export default function NotebookPanel({
           d.note.length <= 2000 &&
           Array.isArray(d.items) &&
           d.items.length <= 11 &&
-          new Set(d.items.map((i) => i.label_id)).size === d.items.length &&
-          d.items.every((i) => names[i.label_id] && i.status in statusNames);
+          Number.isInteger(d.base_revision) &&
+          d.items.every(
+            (i) =>
+              i &&
+              Number.isInteger(i.label_id) &&
+              names[i.label_id] &&
+              Object.prototype.hasOwnProperty.call(statusNames, i.status),
+          ) &&
+          new Set(d.items.map((i) => i.label_id)).size === d.items.length;
         setNote(valid ? d.note : v.note);
         setItems(valid ? d.items : v.items);
-        setConflict(!!valid && d.base_revision !== v.revision);
+        const matchesSaved =
+          valid && d.note === v.note && JSON.stringify(d.items) === JSON.stringify(v.items);
+        setConflict(!!valid && !matchesSaved && d.base_revision !== v.revision);
       })
       .catch((e) => {
         if (!ctrl.signal.aborted) setError(e.message);
@@ -93,6 +107,7 @@ export default function NotebookPanel({
     if (!window.confirm('Discard the local draft and reload the saved notes?')) return;
     storeDraft(sessionId, null);
     // Block draft persistence in this same render before starting the reload effect.
+    setSaved(null);
     setLoading(true);
     setConflict(false);
     setRefresh((v) => v + 1);
@@ -102,11 +117,14 @@ export default function NotebookPanel({
     setSaving(true);
     setError('');
     const sent = { revision: saved.revision, note, items };
+    const body = JSON.stringify(sent);
+    if (pendingSave.current?.body !== body)
+      pendingSave.current = { body, key: crypto.randomUUID() };
     try {
       const r = await fetch(`/api/sessions/${encodeURIComponent(sessionId)}/notebook`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'Idempotency-Key': crypto.randomUUID() },
-        body: JSON.stringify(sent),
+        headers: { 'Content-Type': 'application/json', 'Idempotency-Key': pendingSave.current.key },
+        body,
       });
       if (r.status === 409) {
         setConflict(true);
@@ -116,6 +134,7 @@ export default function NotebookPanel({
       }
       if (!r.ok) throw Error('Notes could not be saved. Your draft is kept in this browser.');
       const value = (await r.json()) as Notebook;
+      pendingSave.current = null;
       setSaved(value);
       storeDraft(sessionId, null);
       onSaved();
@@ -149,6 +168,11 @@ export default function NotebookPanel({
           {error && (
             <p role="status" className="workspace-message">
               {error}
+              {!saved && (
+                <button className="quiet" onClick={() => setRefresh((n) => n + 1)}>
+                  Retry loading notes
+                </button>
+              )}
             </p>
           )}
           {conflict && (
@@ -163,6 +187,36 @@ export default function NotebookPanel({
           )}
           {saved && (
             <>
+              {suggestedIds.length > 0 && (
+                <div className="assistant-note-suggestion" id="notebook-suggestion" tabIndex={-1}>
+                  <strong>Next-practice draft</strong>
+                  <p>{suggestedIds.map((id) => names[id] || `Category ${id}`).join(' · ')}</p>
+                  <button
+                    className="secondary"
+                    disabled={saving || conflict}
+                    onClick={() => {
+                      const ids = new Set(suggestedIds);
+                      setItems((old) => [
+                        ...old.map((item) =>
+                          ids.has(item.label_id)
+                            ? { ...item, status: 'next_focus' as const }
+                            : item,
+                        ),
+                        ...suggestedIds
+                          .filter((id) => !old.some((item) => item.label_id === id))
+                          .map((label_id) => ({ label_id, status: 'next_focus' as const })),
+                      ]);
+                      onSuggestionUsed();
+                    }}
+                  >
+                    Add to my checklist
+                  </button>
+                  <button className="quiet" onClick={onSuggestionUsed}>
+                    Dismiss
+                  </button>
+                  <small>Review your checklist below, then choose Save notes.</small>
+                </div>
+              )}
               <label htmlFor="personal-review-note">
                 Personal note <span className="workspace-footnote">({note.length}/2000)</span>
               </label>

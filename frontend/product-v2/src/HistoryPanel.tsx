@@ -86,6 +86,8 @@ export default function HistoryPanel({
     [revision, setRevision] = useState(0),
     [showAll, setShowAll] = useState(false);
   const [query, setQuery] = useState('');
+  const [historyError, setHistoryError] = useState('');
+  const [libraryReady, setLibraryReady] = useState(false);
   const matching = saved.filter((item) =>
     item.name
       .normalize('NFKC')
@@ -101,6 +103,7 @@ export default function HistoryPanel({
       .then((value) => {
         if (!disposed) {
           setSaved(value);
+          setLibraryReady(true);
           setError('');
         }
       })
@@ -114,6 +117,7 @@ export default function HistoryPanel({
   useEffect(() => {
     let disposed = false;
     setPage(null);
+    setHistoryError('');
     setLoading(false);
     if (sid)
       get<HistoryPage>(`/sessions/${encodeURIComponent(sid)}/history`)
@@ -121,7 +125,7 @@ export default function HistoryPanel({
           if (!disposed) setPage(value);
         })
         .catch((e) => {
-          if (!disposed) setError(e.message);
+          if (!disposed) setHistoryError(e.message);
         });
     return () => {
       disposed = true;
@@ -134,9 +138,14 @@ export default function HistoryPanel({
       const value = await get<HistoryPage>(
         `/sessions/${encodeURIComponent(sid)}/history?before_turn_id=${encodeURIComponent(page.next_before_turn_id)}`,
       );
-      if (currentSid.current === sid) setPage({ ...value, items: [...page.items, ...value.items] });
+      if (currentSid.current === sid) {
+        setPage((previous) =>
+          previous === page ? { ...value, items: [...page.items, ...value.items] } : previous,
+        );
+        setHistoryError('');
+      }
     } catch (e) {
-      if (currentSid.current === sid) setError((e as Error).message);
+      if (currentSid.current === sid) setHistoryError((e as Error).message);
     } finally {
       if (currentSid.current === sid) setLoading(false);
     }
@@ -154,7 +163,6 @@ export default function HistoryPanel({
           <Icon name="refresh" size={15} />
         </button>
       </div>
-      <p className="sidebar-caption">Pick up where you left off.</p>
       {!!saved.length && (
         <label className="library-search">
           <span className="sr-only">Search saved practices</span>
@@ -172,7 +180,7 @@ export default function HistoryPanel({
           {error}
         </p>
       )}
-      {!saved.length && (
+      {libraryReady && !error && !saved.length && (
         <div className="library-empty">
           <Icon name="clock" />
           <p>Your saved practices will appear here.</p>
@@ -192,7 +200,7 @@ export default function HistoryPanel({
               <Icon name="play" size={15} />
             </span>
             <span className="session-copy">
-              <strong>{item.name}</strong>
+              <strong title={item.name}>{item.name}</strong>
               <small>
                 {date(item.last_active_at)} <i>·</i> {statusLabel(item.latest_status)}
               </small>
@@ -227,6 +235,14 @@ export default function HistoryPanel({
           <summary>
             <Icon name="clock" size={15} /> Review history <Icon name="chevron" size={14} />
           </summary>
+          {historyError && (
+            <p className="inline-error" role="status">
+              {historyError}{' '}
+              <button className="quiet" onClick={() => setRevision((v) => v + 1)}>
+                Retry history
+              </button>
+            </p>
+          )}
           <ol>
             {page?.items.map((entry) => (
               <li key={entry.turn_id} data-run-id={entry.run_id}>

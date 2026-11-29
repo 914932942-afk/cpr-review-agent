@@ -1,0 +1,112 @@
+// Run only against an isolated copy of the product workspace. D02 notes are edited.
+const assert = require('node:assert/strict');
+const path = require('node:path');
+const fs = require('node:fs');
+const {chromium} = require(process.env.CPR_PLAYWRIGHT_MODULE || path.join(
+  process.env.USERPROFILE,'.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright'));
+const base = process.env.CPR_TEST_URL;
+if (!base || new URL(base).hostname !== '127.0.0.1' || new URL(base).port === '8013')
+  throw Error('Use an isolated local product service');
+const failRead = route => route.fulfill({status:503,json:{}});
+async function main() {
+  const browser=await chromium.launch({executablePath:path.join(process.env['ProgramFiles(x86)'],'Microsoft/Edge/Application/msedge.exe')});
+  const ctx=await browser.newContext({baseURL:base,viewport:{width:1440,height:950}});
+  const page=await ctx.newPage(), errors=[], checks=[];
+  const record=name=>{checks.push(name); console.log(name)};
+  page.on('pageerror',err=>errors.push(err.message));
+  const get=async url=>{const r=await ctx.request.get(url);assert(r.ok(),url);return r.json()};
+  const button=name=>page.getByRole('button',{name,exact:true});
+  try {
+    assert.equal((await get('/api/health')).llm,'disabled');
+    const fp=(await get('/api/presentation')).ui_manifest_sha256;
+    await page.route('**/api/sessions/*/notebook',failRead);
+    await page.goto('/demo/open/D02');
+    await button('Retry loading notes').waitFor();
+    const ws=await page.evaluate(()=>JSON.parse(localStorage.getItem('cpr.workspace')));
+    const notePath='/api/sessions/'+ws.session_id+'/notebook';
+    const saved=await get(notePath);
+    await page.evaluate(id=>localStorage.setItem('cpr.notebookDraft.'+id,JSON.stringify({base_revision:0,note:'bad',items:[null]})),ws.session_id);
+    await page.unroute('**/api/sessions/*/notebook');await button('Retry loading notes').click();
+    await page.locator('#personal-review-note').waitFor();
+    assert.equal(await page.locator('#personal-review-note').inputValue(),saved.note);
+    record('Notes recover in place after HTTP 503 and a malformed browser draft');
+    const entry=(await get('/api/workspaces')).find(item=>item.session_id===ws.session_id);
+    assert(entry); await page.getByRole('searchbox',{name:'Search saved practices'}).fill(entry.name);
+    const item=page.locator('.session-item.active');
+    await item.click();await button('Change video').click({trial:true});
+    const rid=await page.evaluate(()=>JSON.parse(localStorage.getItem('cpr.runId')));
+    await item.click();await button('Change video').click({trial:true,timeout:4000});
+    assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('cpr.runId'))),rid);
+    record('Reopening the same history item keeps the review usable');
+    await page.route('**/api/sessions/*/history',failRead);
+    await button('Refresh saved practices').click();
+    await page.locator('.session-history summary').click();
+    await button('Retry history').waitFor();await page.unroute('**/api/sessions/*/history');
+    await button('Retry history').click();await page.locator('.session-history li').first().waitFor();
+    record('A history read failure recovers without changing the selected practice');
+    const list='**/comparison-options', compare='**/api/review-comparison?*';
+    await page.route(list,failRead);
+    await button('Compare practice records').click();await button('Retry loading records').waitFor();
+    await page.unroute(list);await button('Retry loading records').click();
+    const select=page.locator('#comparison-record');
+    await select.locator('option:not([disabled])').nth(1).waitFor({state:'attached'});
+    const other=await select.locator('option:not([disabled])').nth(1).getAttribute('value');
+    await page.route(compare,async route=>{
+      const resp=await route.fetch();const v=await resp.json();
+      await route.fulfill({json:{...v,left:{...v.left,report_id:'wrong-record'}}});
+    });
+    await select.selectOption(other);await button('Retry comparison').waitFor();assert.equal(await page.locator('.record-table').count(),0);
+    await page.unroute(compare);await button('Retry comparison').click();await page.locator('.record-table').waitFor();
+    await select.selectOption('');assert.equal(await page.locator('.record-table').count(),0);
+    await page.route(compare,failRead);await select.selectOption(other);await button('Retry comparison').waitFor();
+    await select.selectOption('');assert.equal(await button('Retry comparison').count(),0);await page.unroute(compare);
+    await button('Close record comparison').click();
+    record('Comparison retries list and result reads, rejects mismatched IDs, and clears obsolete results and errors');
+    // Simulate another open tab saving a new server revision before this tab saves.
+    const note=page.locator('#personal-review-note');await note.fill('Local working note');
+    const apiSave=await ctx.request.post(notePath,{headers:{'Idempotency-Key':require('crypto').randomUUID()},data:{revision:saved.revision,note:'Other window update',items:[{label_id:4,status:'next_focus'}]}});
+    assert(apiSave.ok());await button('Save notes').click();await button('Reload saved notes').waitFor();
+    assert.equal(await note.inputValue(),'Local working note');
+    page.once('dialog',d=>d.accept());await button('Reload saved notes').click();
+    await page.waitForFunction(()=>document.querySelector('#personal-review-note')?.value==='Other window update');
+    record('A concurrent note update preserves the local text until the user confirms reload');
+    const video=path.resolve('workspaces/m5-cascade-v1/data/public_cpr/rgb-acceptance-v1/records/SupC04--r00--ch0/video.mp4');
+    await page.locator('input[type=file]').setInputFiles(video);
+    const goals=page.locator('#saved-next-goals');await goals.waitFor({timeout:90000});await goals.selectOption(ws.session_id);
+    const second=await page.evaluate(()=>JSON.parse(localStorage.getItem('cpr.workspace')).session_id);
+    const focusPath='/api/sessions/'+second+'/continuity';const initial=await get(focusPath),keys=[];
+    await page.route('**'+focusPath,async route=>{
+      if(route.request().method()!=='POST') return route.continue();
+      keys.push(route.request().headers()['idempotency-key']);
+      if(keys.length===1){await route.fetch();await route.abort('failed');}else await route.continue();
+    });
+    await button('Use these goals').click();await page.getByRole('alert').waitFor();await button('Use these goals').click();
+    await page.getByText('Starting focus saved:',{exact:false}).waitFor();
+    const updated=await get(focusPath);assert.equal(updated.revision,initial.revision+1);assert.deepEqual(updated.selection.label_ids,[4]);assert.deepEqual(keys,[keys[0],keys[0]]);
+    await page.unroute('**'+focusPath);await button('Start fresh').click();
+    await page.waitForFunction(()=>!document.querySelector('.continuity-saved'));
+    assert.equal((await get(focusPath)).selection.status,'not_selected');
+    record('Carry notebook goals into another clip, recover a lost write acknowledgement once, then clear the focus');
+    const recapReads='**/api/sessions/*/continuity/recaps/*';
+    await page.route(recapReads,failRead);
+    await button('View earlier recap').click();
+    await button('Retry recap').waitFor();
+    await page.unroute(recapReads);
+    await button('Retry recap').click();
+    const recap=page.getByRole('dialog',{name:'Previous practice recap'});
+    await recap.getByRole('link',{name:'Open earlier report'}).waitFor();
+    await button('Close previous recap').click();
+    assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('cpr.workspace')).session_id),second);
+    record('Retry a failed earlier recap in place and return to the original new practice');
+    await button('Open review assistant').click();
+    await page.getByLabel('Your question',{exact:true}).fill('Please help me review this video');
+    await button('Send message').click();await page.getByRole('region',{name:'Confirm your review'}).waitFor();
+    await button('Cancel request').click();await page.getByText('This request was cancelled.',{exact:false}).waitFor();
+    const cancelled=await page.evaluate(()=>JSON.parse(localStorage.getItem('cpr.runId')));
+    assert.equal((await get('/api/runs/'+cancelled)).status,'cancelled');assert.deepEqual(await get('/api/runs/'+cancelled+'/tools'),[]);
+    await page.reload();await button('Start review').click({trial:true});
+    record('Cancel at clarification, reload the same practice and start again without unintended vision calls');
+    assert.deepEqual(errors,[]);fs.writeFileSync('data/product-ux-v2/followup-journeys.json',JSON.stringify({passed:true,ui_manifest_sha256:fp,checks,browser_errors:errors},null,2));
+  }finally{await browser.close()}
+}
+main().catch(e=>{console.error(e);process.exitCode=1});

@@ -24,13 +24,27 @@ def read(name):
 def main():
     product = verify_product()
     browser, real = read("browser-acceptance.json"), read("real-flow.json")
-    for name, report in (("browser", browser), ("real_video", real)):
+    readiness = read("readiness.json")
+    journeys = read("followup-journeys.json")
+    for name, report in (("browser", browser), ("real_video", real), ("readiness", readiness), ("followup", journeys)):
         if report.get("passed") is not True or report.get("browser_errors"):
             raise ValueError(f"Incomplete acceptance: {name}")
         if report.get("ui_manifest_sha256") != product["ui_manifest_sha256"]:
             raise ValueError(f"Acceptance is for an older UI build: {name}")
     if browser["external_requests"] or real["llm_calls"] != 0:
-        raise ValueError("Unexpected external calls in default-mode acceptance")
+        raise ValueError("Unexpected external calls in offline acceptance")
+    if readiness["submitted_turns"] != 0 or not real.get("consistency"):
+        raise ValueError("Missing source reconciliation or unexpected review during recovery")
+
+    # A live-provider check is optional. Only attach evidence from this exact build.
+    live_path = OUT / "live-followup.json"
+    live = read(live_path.name) if live_path.is_file() else None
+    if live and live.get("ui_manifest_sha256") != product["ui_manifest_sha256"]:
+        live = None
+    if live and not (live.get("passed") is True and live.get("called") is True and
+                     live.get("original_source") is True and live.get("vision_tools") == 0 and
+                     live.get("status") == "completed"):
+        raise ValueError("Incomplete live follow-up evidence")
 
     tests = {}
     regression_name = "regression-final.xml" if (OUT / "regression-final.xml").is_file() else "regression-tests.xml"
@@ -61,15 +75,21 @@ def main():
               "analysis_files_and_private_config_unchanged": protected,
               "module_sources_and_weights_unchanged": True,
               "new_training": False, "new_manual_labels": False,
-              "tests": tests, "browser": browser, "real_video": real,
-              "deepseek_live_tested": False,
+              "tests": tests, "browser": browser, "real_video": real, "readiness": readiness,
+              "followup_journeys": journeys, "live_followup": live, "deepseek_live_tested": bool(live),
               "limitations": ["One real public CPR clip validates the engineering journey, not clinical accuracy or generalisation.",
-                              "Default LLM mode is disabled; existing historical DeepSeek acceptance does not validate this UI build.",
+                              "Browser fault injection and the full video flow use offline mode. Any live provider sample is reported separately.",
                               "Practice search covers the 50 most recent records. Browser drafts require available local storage."]}
     # Bind the runner versions as well as UI assets; never copy the private .env.
     record["acceptance_script_hashes"] = {
         name: hashlib.sha256((ROOT / name).read_bytes()).hexdigest()
-        for name in ("scripts/product_ux_acceptance.cjs", "scripts/product_real_flow.cjs", "tests/test_product_frontend.py")}
+        for name in ("scripts/product_ux_acceptance.cjs", "scripts/product_real_flow.cjs",
+                     "scripts/product_followup_acceptance.cjs", "scripts/product_readiness_acceptance.cjs", "scripts/product_review_assertions.cjs",
+                     "tests/test_product_frontend.py")}
+    record["delivery_guides"] = {
+        name: hashlib.sha256((ROOT / name).read_bytes()).hexdigest()
+        for name in ("docs/当前主线-演示与交付.html", "docs/当前主线-启动与交付.txt")
+    }
     destination = ROOT / "docs/product-ux-verification.json"
     destination.write_text(json.dumps(record, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     print(json.dumps({"passed": True, "file": str(destination), "tests": tests,

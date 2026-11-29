@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 import AnalysisProgress from './AnalysisProgress';
 import ContextPanel, { type BoundContext } from './ContextPanel';
 import EvidencePanel from './EvidencePanel';
@@ -25,6 +26,7 @@ import {
   type UploadState,
 } from './reviewClient';
 import './product-v2.css';
+import ReportExport from './ReportExport';
 import ReferenceComparison, { ReferenceAnswer, type ReferenceLookup } from './ReferenceComparison';
 import PracticeContinuityPanel, { type ContinuityState } from './PracticeContinuity';
 import ReviewComparison from './ReviewComparison';
@@ -180,6 +182,7 @@ export default function App() {
     [pending, setPending] = useState(false);
   const [boundContext, setBoundContext] = useState<BoundContext | null>(null);
   const [contextError, setContextError] = useState('');
+  const [contextRevision, setContextRevision] = useState(0);
   const [sourceConfirmed, setSourceConfirmed] = useState(false);
   const fileInput = useRef<HTMLInputElement>(null);
   const practiceVideo = useRef<HTMLVideoElement>(null);
@@ -190,18 +193,35 @@ export default function App() {
     source_report_id: string | null;
     data: ReferenceLookup;
   } | null>(null);
+  const [referenceRetry, setReferenceRetry] = useState(0);
   const [selectedReference, setSelectedReference] = useState<string | null>(null);
   const [continuity, setContinuity] = useState<ContinuityState | null>(null);
   const [continuityError, setContinuityError] = useState('');
   const [continuityRefresh, setContinuityRefresh] = useState(0);
   const [startingFocusRevision, setStartingFocusRevision] = useState(0);
   const continuityHydrated = useRef('');
+  const focusWrite = useRef<{ signature: string; key: string } | null>(null);
   const currentSession = useRef(workspace?.session_id);
   currentSession.current = workspace?.session_id;
   const clarificationScopeGuard = useRef(false);
   const restoredScope = useRef('');
   const supportDialog = useRef<HTMLDialogElement>(null);
   const sidebarElement = useRef<HTMLElement>(null);
+  const [assistantOpen, setAssistantOpen] = useState(() => {
+    try {
+      return window.innerWidth > 760 && sessionStorage.getItem('cpr.assistantExpanded') === 'true';
+    } catch {
+      return false;
+    }
+  });
+  const [assistantDocked, setAssistantDocked] = useState(false);
+  const assistantTrigger = useRef<HTMLButtonElement>(null);
+  const [noteSuggestion, setNoteSuggestion] = useState<{
+    session: string;
+    report: string;
+    ids: number[];
+  } | null>(null);
+  const [uploadIssue, setUploadIssue] = useState('');
   const assistantElement = useRef<HTMLElement>(null);
   const [mobileNav, setMobileNav] = useState(() => window.matchMedia('(max-width: 760px)').matches);
   const [sidebarOpen, setSidebarOpen] = useState(false);
@@ -234,7 +254,7 @@ export default function App() {
   const [mediaRevision, setMediaRevision] = useState(0);
   const [draftSession, setDraftSession] = useState<string | null>(null);
   const capsReady = useRef(false);
-  const lastConnected = useRef(false);
+  const checkConnection = useRef<() => void>(() => {});
   const real = caps?.mode === 'experimental';
   const llmEnabled = caps?.llm?.mode === 'deepseek';
   const busy = !!runId && (!run || !terminal.has(run.status));
@@ -312,6 +332,7 @@ export default function App() {
     run?.status,
     startingFocusRevision,
     connectionRevision,
+    contextRevision,
   ]);
 
   useEffect(() => {
@@ -351,7 +372,7 @@ export default function App() {
   ) {
     const sid = workspace?.session_id;
     if (!sid) return;
-    await api(`/sessions/${encodeURIComponent(sid)}/continuity`, 'POST', {
+    const body = {
       source_report_id: reportId,
       revision,
       ...(notebook
@@ -360,15 +381,29 @@ export default function App() {
             source_notebook_revision: notebook.revision,
           }
         : {}),
-    });
-    const value = await api<ContinuityState>(`/sessions/${encodeURIComponent(sid)}/continuity`);
+    };
+    const signature = JSON.stringify([sid, body]);
+    if (focusWrite.current?.signature !== signature)
+      focusWrite.current = { signature, key: crypto.randomUUID() };
+    let saved;
+    try {
+      saved = await api<{ label_ids: number[] }>(
+        `/sessions/${encodeURIComponent(sid)}/continuity`,
+        'POST',
+        body,
+        focusWrite.current.key,
+      );
+    } catch (e) {
+      if (currentSession.current === sid && e instanceof ApiError && e.status === 409) {
+        continuityHydrated.current = '';
+        setContinuityRefresh((n) => n + 1);
+      }
+      throw e;
+    }
     if (currentSession.current !== sid) return;
-    setContinuity(value);
-    setTargets(
-      value.selection.status === 'available'
-        ? value.selection.label_ids
-        : caps?.candidate_labels || [],
-    );
+    focusWrite.current = null;
+    setTargets(saved.label_ids.length ? saved.label_ids : caps?.candidate_labels || []);
+    setContinuityRefresh((n) => n + 1);
     setStartingFocusRevision((v) => v + 1);
   }
 
@@ -383,6 +418,7 @@ export default function App() {
 
   useEffect(() => {
     setSourceConfirmed(false);
+    if (run?.wait) setIntent(run.wait.bound_source_report_id ? 'explain' : 'analyse');
     if (run?.wait?.scope_confirmation_required) {
       clarificationScopeGuard.current = true;
       setTargets([]);
@@ -390,26 +426,15 @@ export default function App() {
   }, [run?.wait?.wait_id]);
 
   useEffect(() => {
-    api<Capabilities>('/capabilities')
-      .then((value) => {
-        setCaps(value);
-        if (!capsReady.current && value.mode === 'experimental' && !clarificationScopeGuard.current)
-          setTargets(value.candidate_labels);
-        capsReady.current = true;
-      })
-      .catch(() => setConnectionIssue(true));
-    api<{ status: string }>('/health')
-      .then((x) => {
-        setHealth(x.status === 'ok');
-        setConnectionIssue(x.status !== 'ok');
-      })
-      .catch(() => {
-        setHealth(false);
-        setConnectionIssue(true);
-      });
+    let disposed = false;
     api<{ label_ids: number[] }[]>('/preferences')
-      .then(setPreferences)
+      .then((value) => {
+        if (!disposed) setPreferences(value);
+      })
       .catch(() => {});
+    return () => {
+      disposed = true;
+    };
   }, [connectionRevision]);
   useEffect(() => {
     if (!store('cpr.workspace', workspace)) setStorageNotice(true);
@@ -490,45 +515,63 @@ export default function App() {
 
   useEffect(() => {
     let disposed = false,
-      checking = false;
-    async function check() {
+      checking = false,
+      ready = false,
+      generation = 0;
+    async function check(force = false) {
       if (checking) return;
       checking = true;
+      const started = generation;
       try {
         const h = await api<{ status: string }>('/health');
-        if (disposed) return;
-        const connected = h.status === 'ok';
-        setHealth(connected);
-        setConnectionIssue(!connected);
-        if (connected && !lastConnected.current) setConnectionRevision((v) => v + 1);
-        lastConnected.current = connected;
+        if (disposed || started !== generation) return;
+        if (h.status !== 'ok') throw Error('Service unavailable');
+        if (!ready || force) {
+          const value = await api<Capabilities>('/capabilities');
+          if (disposed || started !== generation) return;
+          setCaps(value);
+          if (
+            !capsReady.current &&
+            value.mode === 'experimental' &&
+            !clarificationScopeGuard.current
+          )
+            setTargets(value.candidate_labels);
+          capsReady.current = true;
+          setConnectionRevision((v) => v + 1);
+        }
+        ready = true;
+        setHealth(true);
+        setConnectionIssue(false);
       } catch {
-        if (!disposed) {
+        if (!disposed && started === generation) {
+          ready = false;
           setHealth(false);
           setConnectionIssue(true);
-          lastConnected.current = false;
         }
       } finally {
         checking = false;
       }
     }
     const offline = () => {
+      generation += 1;
+      ready = false;
       setHealth(false);
       setConnectionIssue(true);
-      lastConnected.current = false;
     };
+    const online = () => void check(true);
+    checkConnection.current = online;
     const visible = () => {
       if (document.visibilityState === 'visible') void check();
     };
     void check();
     const timer = window.setInterval(() => void check(), 10000);
-    window.addEventListener('online', check);
+    window.addEventListener('online', online);
     window.addEventListener('offline', offline);
     document.addEventListener('visibilitychange', visible);
     return () => {
       disposed = true;
       window.clearInterval(timer);
-      window.removeEventListener('online', check);
+      window.removeEventListener('online', online);
       window.removeEventListener('offline', offline);
       document.removeEventListener('visibilitychange', visible);
     };
@@ -539,6 +582,8 @@ export default function App() {
   }, [workspace?.asset_id]);
   useEffect(() => {
     const sid = workspace?.session_id || null;
+    setAllowPartial(false);
+    setReviewBudget(900);
     const draft = sid ? readStored<unknown>(`cpr.messageDraft.${sid}`) : null;
     setText(typeof draft === 'string' ? draft.slice(0, 2000) : '');
     setDraftSession(sid);
@@ -713,6 +758,7 @@ export default function App() {
       revision: run.revision,
       goal: {
         intent,
+        analysis_mode: intent === 'analyse' ? 'adaptive' : 'existing_only',
         target_label_ids: targets,
         allow_partial: allowPartial,
         analysis_budget_seconds: reviewBudget,
@@ -826,15 +872,16 @@ export default function App() {
               run_id: referenceRunId,
               session_id: sessionId,
               source_report_id: sourceId,
-              data: { status: 'unavailable', items: [] },
+              data: { status: 'load_error', items: [] },
             });
         });
     }
     return () => {
       disposed = true;
     };
-  }, [referenceRunId, workspace?.session_id, viewedReportId, connectionRevision]);
+  }, [referenceRunId, workspace?.session_id, viewedReportId, connectionRevision, referenceRetry]);
   const validReference =
+    referenceResult?.run_id === referenceRunId &&
     referenceResult?.session_id === workspace?.session_id &&
     referenceResult?.source_report_id === (viewedReportId || null)
       ? referenceResult
@@ -850,6 +897,7 @@ export default function App() {
   }
   function openComparison() {
     if (validReference?.data.status !== 'available') return;
+    if (assistantDocked && mobileNav) setAssistantOpen(false);
     setSelectedReference(validReference.data.default_entry_id || null);
     window.setTimeout(
       () => practiceVideo.current?.scrollIntoView({ behavior: 'smooth', block: 'center' }),
@@ -884,10 +932,6 @@ export default function App() {
   const sourceAvailable = !bound || boundContext?.source_status === 'available';
   const canFollowUp =
     canReview && hasFindings && sourceAvailable && !pending && !busy && !queuedWrite;
-  const flags =
-    displayResponse?.classification_claims.filter(
-      (c) => reviewState(c, displayResponse.module_assessment) === 'model_flagged',
-    ) || [];
   const plannedTools = (() => {
     const plan = [...events]
       .reverse()
@@ -908,6 +952,11 @@ export default function App() {
         ? caps?.label_names[targets[0]] || 'One category'
         : `${targets.length} categories`;
   function openReview(saved: Workspace, id: string | null) {
+    if (workspace?.session_id === saved.session_id && runId === id) {
+      setSidebarOpen(false);
+      setFocusOpen(false);
+      return;
+    }
     setWorkspace(saved);
     setRun(null);
     setEvents([]);
@@ -929,19 +978,55 @@ export default function App() {
     setFocusOpen(false);
     setSidebarOpen(false);
   }
+  function rememberAssistantLayout(open: boolean) {
+    try {
+      sessionStorage.setItem('cpr.assistantExpanded', String(open));
+    } catch {
+      /* The panel still works for this page when browser storage is unavailable. */
+    }
+  }
+  function revealAssistant() {
+    rememberAssistantLayout(true);
+    flushSync(() => {
+      setAssistantDocked(window.matchMedia('(max-width: 760px)').matches);
+      setAssistantOpen(true);
+    });
+    assistantElement.current?.focus();
+  }
+  function hideAssistant() {
+    rememberAssistantLayout(false);
+    flushSync(() => {
+      setAssistantDocked(false);
+      setAssistantOpen(false);
+    });
+    assistantTrigger.current?.focus();
+  }
+  useEffect(() => {
+    setAssistantDocked(false);
+    setNoteSuggestion(null);
+    setUploadIssue('');
+  }, [workspace?.session_id]);
+  useEffect(() => {
+    if (activeRun?.status === 'waiting_user' || contextError) setAssistantOpen(true);
+  }, [activeRun?.id, activeRun?.status, contextError]);
   async function addFile(file: File) {
+    setUploadIssue('');
     setUploading(true);
     try {
       await upload(file);
       setLastMessage('');
       setFocusOpen(false);
       setSidebarOpen(false);
+    } catch (cause) {
+      setUploadIssue(cause instanceof Error ? cause.message : 'We could not add this video.');
+      throw cause;
     } finally {
       setUploading(false);
       setUploadProgress(null);
     }
   }
   async function ask(goal?: Goal, message = '') {
+    if (goal?.intent !== 'analyse') setAssistantOpen(true);
     setLastMessage(
       message ||
         (goal?.intent === 'summarise'
@@ -956,7 +1041,11 @@ export default function App() {
     );
     await send(goal, message);
     if (message) setText('');
-    if (window.matchMedia('(max-width: 1050px)').matches)
+    if (
+      !assistantDocked &&
+      goal?.intent !== 'analyse' &&
+      window.matchMedia('(max-width: 1050px)').matches
+    )
       assistantElement.current?.scrollIntoView({
         behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
         block: 'start',
@@ -993,6 +1082,7 @@ export default function App() {
   function replayVideo() {
     const player = practiceVideo.current;
     if (!player) return;
+    if (assistantDocked && mobileNav) setAssistantOpen(false);
     player.currentTime = 0;
     player.scrollIntoView({
       behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
@@ -1113,6 +1203,7 @@ export default function App() {
         data={validReference?.data || null}
         names={caps?.label_names || {}}
         onOpen={openComparison}
+        onRetry={() => setReferenceRetry((n) => n + 1)}
       />
     ) : activeRun?.response?.prediction ? (
       <GroundedReview
@@ -1149,6 +1240,14 @@ export default function App() {
         <p>There are no saved findings for this request yet. Start a video review to continue.</p>
       </div>
     ) : null;
+
+  let pageTitle = 'Start your practice review.';
+  if (workspace) {
+    if (failed) pageTitle = 'Review interrupted';
+    else if (activeRun?.status === 'waiting_user') pageTitle = 'Confirm your review request';
+    else if (busy) pageTitle = 'Review in progress';
+    else pageTitle = hasFindings ? 'Practice findings' : 'Your practice video';
+  }
 
   return (
     <div className="app-shell">
@@ -1265,13 +1364,7 @@ export default function App() {
                   {lastReadAt ? ` Last update: ${new Date(lastReadAt).toLocaleTimeString()}.` : ''}
                 </p>
               </div>
-              <button
-                className="secondary"
-                onClick={() => {
-                  setConnectionRevision((v) => v + 1);
-                  setPollRevision((v) => v + 1);
-                }}
-              >
+              <button className="secondary" onClick={() => checkConnection.current()}>
                 Check connection
               </button>
             </section>
@@ -1309,56 +1402,27 @@ export default function App() {
 
           <div className="page-heading">
             <div>
-              <span className="eyebrow">CPR TRAINING · VIDEO REVIEW</span>
-              <h1>{workspace ? 'Review your practice.' : 'Start your practice review.'}</h1>
+              <span className="eyebrow">CPR practice review</span>
+              <h1>{pageTitle}</h1>
               <p>
                 {workspace
-                  ? 'Look back at your video, understand the findings, and keep a useful recap.'
-                  : 'Add a short CPR training video. We’ll help you review it, one finding at a time.'}
+                  ? workspace.name
+                  : 'Choose a CPR training clip to review your technique.'}
               </p>
             </div>
             {hasFindings && displayedReportId && (
-              <a
-                className="button secondary export-review"
-                href={`/api/reports/${displayedReportId}/export`}
-                download={`CPR-review-${displayedReportId.slice(0, 8)}.html`}
-              >
-                <Icon name="download" size={17} /> Export review
-              </a>
+              <ReportExport key={displayedReportId} reportId={displayedReportId} />
             )}
-          </div>
-          <div className="journey" aria-label="Your review steps">
-            <span className={workspace ? 'done' : 'active'}>
-              <b>{workspace ? <Icon name="check" size={12} /> : '1'}</b>Add a video
-            </span>
-            <i />
-            <span className={hasFindings ? 'done' : workspace ? 'active' : ''}>
-              <b>{hasFindings ? <Icon name="check" size={12} /> : '2'}</b>Explore the findings
-            </span>
-            <i />
-            <span
-              className={
-                activeRun?.response?.title === 'Review summary'
-                  ? 'done'
-                  : hasFindings
-                    ? 'active'
-                    : ''
-              }
-            >
-              <b>
-                {activeRun?.response?.title === 'Review summary' ? (
-                  <Icon name="check" size={12} />
-                ) : (
-                  '3'
-                )}
-              </b>
-              Keep a recap
-            </span>
           </div>
           {error && (
             <div className="alert" role="alert">
               <Icon name="info" size={19} />
               <span>{error}</span>
+              {uploadIssue && uploadIssue === error && !assistantOpen && (
+                <button className="quiet" onClick={revealAssistant}>
+                  Upload help
+                </button>
+              )}
               <button
                 className="icon-button"
                 onClick={() => setError('')}
@@ -1373,23 +1437,65 @@ export default function App() {
               Preview workspace: CPR video analysis is not connected in this environment.
             </p>
           )}
-          <nav className="mobile-section-nav" aria-label="Review sections">
-            <a href="#practice-review">
-              <Icon name="play" size={14} /> Video &amp; findings
-            </a>
-            <a href="#review-assistant">
-              <Icon name="chat" size={14} /> Assistant
+          <nav className="practice-shortcuts" aria-label="Review sections">
+            {hasFindings && (
+              <a href="#review-evidence">
+                <Icon name="book" size={16} /> Inspect evidence
+              </a>
+            )}
+            {workspace ? (
+              <a href="#practice-video">
+                <Icon name="play" size={16} /> Review video
+              </a>
+            ) : (
+              <a href="/demo">
+                <Icon name="play" size={16} /> Explore demo cases
+              </a>
+            )}
+            <a
+              href="#review-assistant"
+              onClick={(event) => {
+                event.preventDefault();
+                revealAssistant();
+              }}
+            >
+              <Icon name="chat" size={16} /> Assistant
             </a>
           </nav>
-          <div className="review-layout">
+          <div className={`review-layout ${assistantOpen ? '' : 'assistant-folded'}`}>
+            {!assistantOpen && (
+              <button
+                ref={assistantTrigger}
+                className="assistant-launch"
+                aria-controls="review-assistant"
+                aria-expanded={false}
+                onClick={revealAssistant}
+              >
+                <Icon name="chat" size={18} /> Open review assistant
+              </button>
+            )}
             <div className="practice-column" id="practice-review">
-              <section className="surface video-card" aria-label="Practice video">
-                <div className="card-heading">
-                  <div>
-                    <span className="card-step">YOUR VIDEO</span>
-                    <h2>{workspace ? workspace.name : 'Start with your practice'}</h2>
-                  </div>
-                  {workspace && (
+              {hasFindings && displayResponse && (
+                <section className="surface findings-overview" aria-label="Findings overview">
+                  <h2>{busy ? 'Last saved findings' : 'Review at a glance'}</h2>
+                  <ResultSummary
+                    key={displayedReportId}
+                    claims={displayResponse.classification_claims}
+                    assessment={displayResponse.module_assessment}
+                    targetStates={displayResponse.target_states}
+                    names={caps?.label_names || {}}
+                  />
+                </section>
+              )}
+              <section
+                className="surface video-card"
+                tabIndex={-1}
+                id="practice-video"
+                aria-label="Practice video"
+              >
+                {workspace && (
+                  <div className="card-heading">
+                    <h2>Practice recording</h2>
                     <button
                       className="quiet replace-video"
                       disabled={pending || busy || !!queuedWrite}
@@ -1397,307 +1503,341 @@ export default function App() {
                     >
                       <Icon name="upload" size={15} /> Change video
                     </button>
-                  )}
-                </div>
-                {workspace?.asset_id ? (
-                  <div className={`video-comparison-grid ${comparing ? 'is-comparing' : ''}`}>
-                    <div className="practice-video-pane">
-                      {comparing && (
-                        <div className="comparison-pane-heading">
-                          <span>
-                            <Icon name="play" size={14} /> Your practice
-                          </span>
+                  </div>
+                )}
+                <div className={workspace?.asset_id && !comparing ? 'recording-layout' : undefined}>
+                  <div className="recording-media">
+                    {workspace?.asset_id ? (
+                      <div className={`video-comparison-grid ${comparing ? 'is-comparing' : ''}`}>
+                        <div className="practice-video-pane">
+                          {comparing && (
+                            <div className="comparison-pane-heading">
+                              <span>
+                                <Icon name="play" size={14} /> Your practice
+                              </span>
+                            </div>
+                          )}
+                          <div className="video-frame">
+                            <video
+                              ref={practiceVideo}
+                              key={`${workspace.asset_id}:${mediaRevision}`}
+                              controls
+                              preload="metadata"
+                              src={`/api/assets/${workspace.asset_id}/media`}
+                              aria-label="Practice video player"
+                              onError={() => setMediaError(true)}
+                              onLoadedMetadata={() => setMediaError(false)}
+                            />
+                          </div>
+                          {mediaError && (
+                            <div className="media-unavailable" role="status">
+                              <Icon name="info" />
+                              <strong>This video could not be played.</strong>
+                              <p>
+                                Saved review records are kept separately. Retry the player, or
+                                choose the original video again as a new practice.
+                              </p>
+                              <button
+                                className="secondary"
+                                onClick={() => {
+                                  setMediaError(false);
+                                  setMediaRevision((v) => v + 1);
+                                }}
+                              >
+                                Retry video playback
+                              </button>
+                            </div>
+                          )}
+                          {comparing && (
+                            <p className="reference-label">
+                              Your saved findings stay attached to this video.
+                            </p>
+                          )}
                         </div>
-                      )}
-                      <div className="video-frame">
-                        <video
-                          ref={practiceVideo}
-                          key={`${workspace.asset_id}:${mediaRevision}`}
-                          controls
-                          preload="metadata"
-                          src={`/api/assets/${workspace.asset_id}/media`}
-                          aria-label="Practice video player"
-                          onError={() => setMediaError(true)}
-                          onLoadedMetadata={() => setMediaError(false)}
-                        />
-                      </div>
-                      {mediaError && (
-                        <div className="media-unavailable" role="status">
-                          <Icon name="info" />
-                          <strong>This video could not be played.</strong>
-                          <p>
-                            Saved review records are kept separately. Retry the player, or choose
-                            the original video again as a new practice.
-                          </p>
-                          <button
-                            className="secondary"
-                            onClick={() => {
-                              setMediaError(false);
-                              setMediaRevision((v) => v + 1);
+                        {comparing && validReference && selectedReference && (
+                          <ReferenceComparison
+                            data={validReference.data}
+                            runId={validReference.run_id}
+                            selectedId={selectedReference}
+                            onSelect={(id) => {
+                              referenceVideo.current?.pause();
+                              setSelectedReference(id);
                             }}
+                            onClose={closeComparison}
+                            onPlayBoth={playBoth}
+                            videoRef={referenceVideo}
+                          />
+                        )}
+                      </div>
+                    ) : (
+                      <div className="upload-layout">
+                        <div
+                          className={`upload-zone ${dragging ? 'is-dragging' : ''}`}
+                          onDragOver={(e) => {
+                            e.preventDefault();
+                            if (!pending && !busy && caps && health) setDragging(true);
+                          }}
+                          onDragLeave={() => setDragging(false)}
+                          onDrop={(e) => {
+                            e.preventDefault();
+                            setDragging(false);
+                            if (pending || busy || !!queuedWrite || !caps || !health) return;
+                            const files = e.dataTransfer.files;
+                            if (files.length !== 1) {
+                              setError('Please add one video at a time.');
+                              return;
+                            }
+                            void perform(() => addFile(files[0]));
+                          }}
+                        >
+                          <span className="upload-symbol">
+                            <Icon name="upload" size={29} />
+                          </span>
+                          <h3>{uploading ? 'Adding your practice…' : 'Add your practice video'}</h3>
+                          <p>Drag a clip here or choose a file.</p>
+                          <button
+                            className="primary"
+                            disabled={pending || busy || !!queuedWrite || !caps || !health}
+                            onClick={() => fileInput.current?.click()}
                           >
-                            Retry video playback
+                            <Icon name="plus" size={17} />
+                            {uploading
+                              ? caps?.upload_preflight
+                                ? 'Uploading & checking…'
+                                : 'Adding video…'
+                              : 'Choose video'}
                           </button>
                         </div>
-                      )}
-                      {comparing && (
-                        <p className="reference-label">
-                          Your saved findings stay attached to this video.
-                        </p>
-                      )}
+                        <div className="upload-guidance">
+                          <h3>Clip requirements</h3>
+                          <ul>
+                            <li>MP4, MOV or WebM · up to 50 MiB</li>
+                            <li>One camera · up to 3840 × 2160 pixels</li>
+                            <li>8–900 frames · up to 45 seconds</li>
+                          </ul>
+                          <p className="clip-limits">
+                            At 30 fps, choose up to 30 seconds. At 60 fps, choose up to 15 seconds.
+                          </p>
+                          <p className="privacy-note" role="note">
+                            <Icon name="lock" size={14} /> Your video stays in this review
+                            workspace.{' '}
+                            {caps
+                              ? llmEnabled
+                                ? 'DeepSeek can process your review questions and selected result details.'
+                                : 'Offline review makes no external AI calls.'
+                              : 'Checking assistant mode…'}
+                          </p>
+                        </div>
+                      </div>
+                    )}
+                    <input
+                      ref={fileInput}
+                      type="file"
+                      accept=".mp4,.mov,.webm"
+                      hidden
+                      aria-label="Upload practice video"
+                      onChange={(e) => {
+                        const file = e.target.files?.[0];
+                        if (file) void perform(() => addFile(file));
+                        e.target.value = '';
+                      }}
+                    />
+                    {uploadProgress && (
+                      <div
+                        className="upload-progress-note"
+                        role="status"
+                        aria-label="Video upload progress"
+                      >
+                        <Icon name="upload" size={16} />
+                        <strong>
+                          {uploadProgress.phase === 'checking'
+                            ? 'Checking video compatibility…'
+                            : `Uploading video · ${uploadProgress.percent}%`}
+                        </strong>
+                        <progress max={100} value={uploadProgress.percent} />
+                        <span>No analysis starts until you choose Start review.</span>
+                      </div>
+                    )}
+                    <div className="video-caption">
+                      <span>
+                        <Icon name="play" size={14} />
+                        {displayResponse?.prediction
+                          ? `${(displayResponse.prediction.decoded_frames / displayResponse.prediction.reported_fps).toFixed(0)} s · Whole clip`
+                          : 'One complete practice clip'}
+                      </span>
+                      <span>Single camera</span>
                     </div>
-                    {comparing && validReference && selectedReference && (
-                      <ReferenceComparison
-                        data={validReference.data}
-                        runId={validReference.run_id}
-                        selectedId={selectedReference}
-                        onSelect={(id) => {
-                          referenceVideo.current?.pause();
-                          setSelectedReference(id);
-                        }}
-                        onClose={closeComparison}
-                        onPlayBoth={playBoth}
-                        videoRef={referenceVideo}
-                      />
+                    {fileCheck && fileCheck.asset_id === workspace?.asset_id && (
+                      <p className="file-check-status" role="status">
+                        File check passed · {fileCheck.decoded_frames} frames ·{' '}
+                        {fileCheck.duration_seconds.toFixed(1)} s · {fileCheck.dimensions_hw[1]} ×{' '}
+                        {fileCheck.dimensions_hw[0]}. File compatibility only.
+                      </p>
                     )}
                   </div>
-                ) : (
-                  <div
-                    className={`upload-zone ${dragging ? 'is-dragging' : ''}`}
-                    onDragOver={(e) => {
-                      e.preventDefault();
-                      if (!pending && !busy && caps && health) setDragging(true);
-                    }}
-                    onDragLeave={() => setDragging(false)}
-                    onDrop={(e) => {
-                      e.preventDefault();
-                      setDragging(false);
-                      if (pending || busy || !!queuedWrite || !caps || !health) return;
-                      const files = e.dataTransfer.files;
-                      if (files.length !== 1) {
-                        setError('Please add one video at a time.');
-                        return;
-                      }
-                      void perform(() => addFile(files[0]));
-                    }}
-                  >
-                    <span className="upload-symbol">
-                      <Icon name="upload" size={29} />
-                    </span>
-                    <h3>{uploading ? 'Adding your practice…' : 'Add your practice video'}</h3>
-                    <p>
-                      Drop a practice video here,
-                      <br />
-                      or choose one from your device.
-                    </p>
-                    <button
-                      className="primary"
-                      disabled={pending || busy || !!queuedWrite || !caps || !health}
-                      onClick={() => fileInput.current?.click()}
-                    >
-                      <Icon name="plus" size={17} />
-                      {uploading
-                        ? caps?.upload_preflight
-                          ? 'Uploading & checking…'
-                          : 'Adding video…'
-                        : 'Choose video'}
-                    </button>
-                    <span className="upload-formats">MP4, MOV or WebM · up to 50 MiB</span>
-                    <p className="privacy-note" role="note">
-                      <Icon name="lock" size={14} /> Your video stays in this review workspace. It
-                      is not sent to the language model, and the default mode makes no external AI
-                      call.
-                    </p>
-                    <a className="empty-demo-link" href="/demo">
-                      Explore the prepared demonstration →
-                    </a>
-                  </div>
-                )}
-                <input
-                  ref={fileInput}
-                  type="file"
-                  accept=".mp4,.mov,.webm"
-                  hidden
-                  aria-label="Upload practice video"
-                  onChange={(e) => {
-                    const file = e.target.files?.[0];
-                    if (file) void perform(() => addFile(file));
-                    e.target.value = '';
-                  }}
-                />
-                {uploadProgress && (
-                  <div
-                    className="upload-progress-note"
-                    role="status"
-                    aria-label="Video upload progress"
-                  >
-                    <Icon name="upload" size={16} />
-                    <strong>
-                      {uploadProgress.phase === 'checking'
-                        ? 'Checking video compatibility…'
-                        : `Uploading video · ${uploadProgress.percent}%`}
-                    </strong>
-                    <progress max={100} value={uploadProgress.percent} />
-                    <span>No analysis starts until you choose Start review.</span>
-                  </div>
-                )}
-                <div className="video-caption">
-                  <span>
-                    <Icon name="play" size={14} />
-                    {displayResponse?.prediction
-                      ? `${(displayResponse.prediction.decoded_frames / displayResponse.prediction.reported_fps).toFixed(0)} s · Whole clip`
-                      : 'One complete practice clip'}
-                  </span>
-                  <span>Single camera</span>
-                </div>
-                {fileCheck && fileCheck.asset_id === workspace?.asset_id && (
-                  <p className="file-check-status" role="status">
-                    File check passed · {fileCheck.decoded_frames} frames ·{' '}
-                    {fileCheck.duration_seconds.toFixed(1)} s · {fileCheck.dimensions_hw[1]} ×{' '}
-                    {fileCheck.dimensions_hw[0]}. File compatibility only.
-                  </p>
-                )}
-                <div className="video-controls">
-                  <button
-                    className={`focus-toggle ${focusOpen ? 'selected' : ''}`}
-                    aria-expanded={focusOpen}
-                    disabled={scopeLocked || !caps}
-                    onClick={() => setFocusOpen((v) => !v)}
-                  >
-                    <Icon name="settings" size={16} />
-                    <span>Focus: {focusDescription}</span>
-                    <Icon name="chevron" size={14} />
-                  </button>
-                  <button
-                    className="primary start-review"
-                    disabled={pending || busy || !!queuedWrite || !canReview || !targets.length}
-                    onClick={() =>
-                      void perform(() =>
-                        ask({
-                          allow_partial: allowPartial,
-                          analysis_budget_seconds: reviewBudget,
-                          intent: hasFindings && sourceAvailable ? 'explain' : 'analyse',
-                          target_label_ids: targets,
-                          analysis_mode:
-                            hasFindings && sourceAvailable ? 'existing_only' : 'adaptive',
-                        }),
-                      )
-                    }
-                  >
-                    {busy
-                      ? 'Review in progress'
-                      : hasFindings
-                        ? 'Show selected focus'
-                        : 'Start review'}
-                    <Icon name="arrow" size={17} />
-                  </button>
-                </div>
-                <details className="review-options">
-                  <summary>Review options</summary>
-                  <div className="review-options-body">
-                    <label htmlFor="review-time-limit">Time limit</label>
-                    <select
-                      id="review-time-limit"
-                      value={reviewBudget}
-                      disabled={pending || busy || !!queuedWrite}
-                      onChange={(e) => setReviewBudget(Number(e.target.value))}
-                    >
-                      <option value={900}>15 minutes · complete check preferred</option>
-                      <option value={300}>5 minutes</option>
-                      <option value={180}>3 minutes</option>
-                    </select>
-                    <label className="partial-consent">
-                      <input
-                        type="checkbox"
-                        checked={allowPartial}
-                        disabled={pending || busy || !!queuedWrite}
-                        onChange={(e) => setAllowPartial(e.target.checked)}
-                      />
-                      <span>Allow a partial review if the complete check cannot fit.</span>
-                    </label>
-                    <p>
-                      Unchecked categories will be listed clearly. You can expand a saved partial
-                      review later. Time estimates are conservative; completion is not guaranteed.
-                    </p>
-                  </div>
-                </details>
-                {focusOpen && (
-                  <div className="focus-drawer">
-                    {focusPicker()}
-                    <div className="saved-focus">
-                      <span>
-                        <Icon name="bookmark" size={15} />
-                        {preferences.length
-                          ? 'Saved focus: ' +
-                            preferences[0].label_ids
-                              .map((i) => caps?.label_names[i] || 'Category')
-                              .join(', ')
-                          : 'Save a focus to use in a later practice.'}
-                      </span>
-                      <div>
-                        {!!preferences.length && (
-                          <>
+                  <div className="recording-actions">
+                    {hasFindings && !!caps?.reference_tools?.length && (
+                      <button
+                        className="secondary recording-reference"
+                        disabled={!canFollowUp}
+                        onClick={() =>
+                          void perform(() =>
+                            ask({
+                              intent: 'show_example',
+                              target_label_ids: targets,
+                              analysis_mode: 'existing_only',
+                            }),
+                          )
+                        }
+                      >
+                        <Icon name="book" size={15} /> Find a reference clip
+                      </button>
+                    )}
+                    <div className="video-controls">
+                      <button
+                        className={`focus-toggle ${focusOpen ? 'selected' : ''}`}
+                        aria-expanded={focusOpen}
+                        disabled={scopeLocked || !caps}
+                        onClick={() => setFocusOpen((v) => !v)}
+                      >
+                        <Icon name="settings" size={16} />
+                        <span>Focus: {focusDescription}</span>
+                        <Icon name="chevron" size={14} />
+                      </button>
+                      <button
+                        className="primary start-review"
+                        disabled={pending || busy || !!queuedWrite || !canReview || !targets.length}
+                        onClick={() =>
+                          void perform(() =>
+                            ask({
+                              allow_partial: allowPartial,
+                              analysis_budget_seconds: reviewBudget,
+                              intent: hasFindings && sourceAvailable ? 'explain' : 'analyse',
+                              target_label_ids: targets,
+                              analysis_mode:
+                                hasFindings && sourceAvailable ? 'existing_only' : 'adaptive',
+                            }),
+                          )
+                        }
+                      >
+                        {busy
+                          ? 'Review in progress'
+                          : hasFindings
+                            ? 'Show selected focus'
+                            : 'Start review'}
+                        <Icon name="arrow" size={17} />
+                      </button>
+                    </div>
+                    <details className="review-options">
+                      <summary>Review options</summary>
+                      <div className="review-options-body">
+                        <label htmlFor="review-time-limit">Time limit</label>
+                        <select
+                          id="review-time-limit"
+                          value={reviewBudget}
+                          disabled={!workspace || pending || busy || !!queuedWrite}
+                          onChange={(e) => setReviewBudget(Number(e.target.value))}
+                        >
+                          <option value={900}>15 minutes · complete check preferred</option>
+                          <option value={300}>5 minutes</option>
+                          <option value={180}>3 minutes</option>
+                        </select>
+                        <label className="partial-consent">
+                          <input
+                            type="checkbox"
+                            checked={allowPartial}
+                            disabled={!workspace || pending || busy || !!queuedWrite}
+                            onChange={(e) => setAllowPartial(e.target.checked)}
+                          />
+                          <span>Allow a partial review if the complete check cannot fit.</span>
+                        </label>
+                        <p>
+                          Unchecked categories will be listed clearly. You can expand a saved
+                          partial review later. Time estimates are conservative; completion is not
+                          guaranteed.
+                        </p>
+                      </div>
+                    </details>
+                    {focusOpen && (
+                      <div className="focus-drawer">
+                        {focusPicker()}
+                        <div className="saved-focus">
+                          <span>
+                            <Icon name="bookmark" size={15} />
+                            {preferences.length
+                              ? 'Saved focus: ' +
+                                preferences[0].label_ids
+                                  .map((i) => caps?.label_names[i] || 'Category')
+                                  .join(', ')
+                              : 'Save a focus to use in a later practice.'}
+                          </span>
+                          <div>
+                            {!!preferences.length && (
+                              <>
+                                <button
+                                  className="quiet"
+                                  disabled={scopeLocked}
+                                  onClick={() =>
+                                    setTargets(
+                                      preferences[0].label_ids.filter((i) =>
+                                        caps?.candidate_labels.includes(i),
+                                      ),
+                                    )
+                                  }
+                                >
+                                  Use saved focus
+                                </button>
+                                <button
+                                  className="quiet"
+                                  disabled={pending || busy || !!queuedWrite || !canReview}
+                                  onClick={() =>
+                                    void perform(() =>
+                                      ask({
+                                        intent: 'manage_memory',
+                                        memory_commands: [{ operation: 'forget_preference' }],
+                                      }),
+                                    )
+                                  }
+                                >
+                                  Forget focus
+                                </button>
+                              </>
+                            )}
                             <button
                               className="quiet"
-                              disabled={scopeLocked}
-                              onClick={() =>
-                                setTargets(
-                                  preferences[0].label_ids.filter((i) =>
-                                    caps?.candidate_labels.includes(i),
-                                  ),
-                                )
+                              disabled={
+                                pending || busy || !!queuedWrite || !canReview || !targets.length
                               }
-                            >
-                              Use saved focus
-                            </button>
-                            <button
-                              className="quiet"
-                              disabled={pending || busy || !!queuedWrite || !canReview}
                               onClick={() =>
                                 void perform(() =>
                                   ask({
                                     intent: 'manage_memory',
-                                    memory_commands: [{ operation: 'forget_preference' }],
+                                    memory_commands: [
+                                      { operation: 'remember_focus', label_ids: targets },
+                                    ],
                                   }),
                                 )
                               }
                             >
-                              Forget focus
+                              Save focus
                             </button>
-                          </>
-                        )}
-                        <button
-                          className="quiet"
-                          disabled={
-                            pending || busy || !!queuedWrite || !canReview || !targets.length
-                          }
-                          onClick={() =>
-                            void perform(() =>
-                              ask({
-                                intent: 'manage_memory',
-                                memory_commands: [
-                                  { operation: 'remember_focus', label_ids: targets },
-                                ],
-                              }),
-                            )
-                          }
-                        >
-                          Save focus
-                        </button>
+                          </div>
+                        </div>
                       </div>
-                    </div>
+                    )}
+                    <details className="video-requirements">
+                      <summary>
+                        <Icon name="info" size={13} /> Tips for a useful review
+                      </summary>
+                      <p>
+                        Use one complete, fixed-camera CPR training clip: 8–900 frames, up to 45
+                        seconds, no larger than 3840 × 2160 pixels. Keep the person and practice
+                        area visible. The review covers the whole clip; it does not mark exact error
+                        times.
+                      </p>
+                    </details>
                   </div>
-                )}
-                <details className="video-requirements">
-                  <summary>
-                    <Icon name="info" size={13} /> Tips for a useful review
-                  </summary>
-                  <p>
-                    Use one complete, fixed-camera CPR training clip: 8–900 frames, up to 45
-                    seconds, no larger than 3840 × 2160 pixels. Keep the person and practice area
-                    visible. The review covers the whole clip; it does not mark exact error times.
-                  </p>
-                </details>
+                </div>
               </section>
               {!hasFindings && continuityPanel()}
               {continuityError && (
@@ -1779,37 +1919,18 @@ export default function App() {
                   </button>
                 </section>
               ) : hasFindings && displayResponse ? (
-                <section className="surface findings-card" aria-label="Practice findings">
+                <section
+                  className="surface findings-card"
+                  tabIndex={-1}
+                  id="review-evidence"
+                  aria-label="Practice findings"
+                >
                   <div className="card-heading">
                     <div>
-                      <span className="card-step">YOUR REVIEW</span>
-                      <h2>What to look at</h2>
+                      <h2>Finding evidence</h2>
                     </div>
                     <span className="pill neutral">Saved review</span>
                   </div>
-                  <div className="review-overview">
-                    <span className="review-count">{flags.length.toString().padStart(2, '0')}</span>
-                    <div>
-                      <strong>
-                        {flags.length === 1
-                          ? 'category flagged for review'
-                          : 'categories flagged for review'}
-                      </strong>
-                      <p>
-                        Across {displayResponse.classification_claims.length} displayed{' '}
-                        {displayResponse.classification_claims.length === 1
-                          ? 'category'
-                          : 'categories'}
-                        . Explore a finding with your assistant.
-                      </p>
-                    </div>
-                  </div>
-                  <ResultSummary
-                    claims={displayResponse.classification_claims}
-                    assessment={displayResponse.module_assessment}
-                    targetStates={displayResponse.target_states}
-                    names={caps?.label_names || {}}
-                  />
                   {displayResponse.visual_processing && (
                     <p className="visual-evidence-status" role="status">
                       Visual evidence checked · {displayResponse.visual_processing.sampled_frames}{' '}
@@ -1881,6 +2002,7 @@ export default function App() {
                     assessment={displayResponse.module_assessment}
                     disabled={!canFollowUp}
                     onExplain={(id) => {
+                      revealAssistant();
                       setTargets([id]);
                       void perform(() =>
                         ask({
@@ -1924,40 +2046,20 @@ export default function App() {
                     />
                   )}
                 </section>
-              ) : (
-                !failed &&
-                !busy && (
-                  <section className="review-explainer">
-                    <div className="mini-step">
-                      <span>
-                        <Icon name="play" size={19} />
-                      </span>
-                      <h3>See your practice</h3>
-                      <p>A short video, captured from one camera.</p>
-                    </div>
-                    <div className="mini-step">
-                      <span>
-                        <Icon name="chat" size={19} />
-                      </span>
-                      <h3>Understand the findings</h3>
-                      <p>Ask questions with the saved evidence in view.</p>
-                    </div>
-                    <div className="mini-step">
-                      <span>
-                        <Icon name="bookmark" size={19} />
-                      </span>
-                      <h3>Come back prepared</h3>
-                      <p>Keep a recap and pick up where you left off.</p>
-                    </div>
-                  </section>
-                )
-              )}
+              ) : null}
               {hasFindings && continuityPanel()}
               {caps?.review_workspace_tools && workspace && (
                 <NotebookPanel
                   key={`notebook:${workspace.session_id}`}
                   sessionId={workspace.session_id}
                   names={caps.label_names}
+                  suggestedIds={
+                    noteSuggestion?.session === workspace.session_id &&
+                    noteSuggestion.report === displayedReportId
+                      ? noteSuggestion.ids
+                      : []
+                  }
+                  onSuggestionUsed={() => setNoteSuggestion(null)}
                   onSaved={() => setContinuityRefresh((v) => v + 1)}
                 />
               )}
@@ -1968,8 +2070,13 @@ export default function App() {
             </div>
             <aside
               ref={assistantElement}
+              hidden={!assistantOpen}
+              tabIndex={-1}
+              onKeyDown={(event) => {
+                if (event.key === 'Escape' && !event.nativeEvent.isComposing) hideAssistant();
+              }}
               id="review-assistant"
-              className="surface assistant-panel"
+              className={`surface assistant-panel ${assistantDocked ? 'assistant-docked' : ''}`}
               aria-label="Practice review assistant"
             >
               <div className="assistant-heading">
@@ -1984,16 +2091,46 @@ export default function App() {
                       : 'A guided way through your review.'}
                   </p>
                 </div>
+                <button
+                  className="icon-button"
+                  aria-label="Collapse review assistant"
+                  aria-expanded={true}
+                  aria-controls="review-assistant"
+                  onClick={hideAssistant}
+                >
+                  <Icon name="close" size={16} />
+                </button>
                 <span
                   className="assistant-online"
                   title={llmEnabled ? 'AI-assisted review available' : 'Guided review available'}
                 />
               </div>
+              {(!workspace || uploadIssue) && (
+                <div className="assistant-upload-help">
+                  <strong>
+                    {uploadIssue ? 'Help with the last upload' : 'Add a video to begin'}
+                  </strong>
+                  <p>
+                    {uploadIssue && error === uploadIssue
+                      ? 'The upload message explains which file check failed. You can select another file here.'
+                      : uploadIssue ||
+                        'Choose a single-camera MP4, MOV or WebM, up to 50 MiB and 45 seconds (8–900 frames).'}
+                  </p>
+                  <button
+                    className="quiet"
+                    disabled={pending || busy || !!queuedWrite || !caps || !health}
+                    onClick={() => fileInput.current?.click()}
+                  >
+                    {uploadIssue ? 'Select a replacement file' : 'Select a practice file'}
+                  </button>
+                </div>
+              )}
               {bound && workspace && (
                 <ContextPanel
                   context={boundContext}
                   labelNames={caps?.label_names || {}}
                   error={contextError}
+                  onRetry={() => setContextRevision((v) => v + 1)}
                   activity={
                     activeRun?.status === 'waiting_user'
                       ? 'waiting'
@@ -2015,6 +2152,24 @@ export default function App() {
                 pendingMessage={lastMessage}
               />
               <div className="assistant-actions">
+                {caps?.review_workspace_tools && workspace && displayedReportId && (
+                  <button
+                    disabled={!canFollowUp || !targets.length}
+                    onClick={() => {
+                      if (assistantDocked && mobileNav) setAssistantOpen(false);
+                      setNoteSuggestion({
+                        session: workspace.session_id,
+                        report: displayedReportId,
+                        ids: [...targets],
+                      });
+                      requestAnimationFrame(() =>
+                        document.getElementById('notebook-suggestion')?.focus(),
+                      );
+                    }}
+                  >
+                    <Icon name="bookmark" size={14} /> Draft a practice note
+                  </button>
+                )}
                 {!!caps?.reference_tools?.length && (
                   <button
                     disabled={
@@ -2073,7 +2228,14 @@ export default function App() {
                 aria-label="Ask the review assistant"
                 onSubmit={(e) => {
                   e.preventDefault();
-                  if (!pending && !busy && canReview && text.trim())
+                  if (
+                    !pending &&
+                    !busy &&
+                    !queuedWrite &&
+                    canReview &&
+                    draftSession === workspace?.session_id &&
+                    text.trim()
+                  )
                     void perform(() => ask(undefined, text));
                 }}
               >
@@ -2109,7 +2271,14 @@ export default function App() {
                     className="send-message"
                     type="submit"
                     aria-label="Send message"
-                    disabled={pending || busy || !!queuedWrite || !canReview || !text.trim()}
+                    disabled={
+                      pending ||
+                      busy ||
+                      !!queuedWrite ||
+                      !canReview ||
+                      draftSession !== workspace?.session_id ||
+                      !text.trim()
+                    }
                   >
                     <Icon name="arrow" size={19} />
                   </button>

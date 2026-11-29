@@ -1,9 +1,9 @@
 {
   "passed": true,
-  "checked_at": "2026-11-11T14:24:13.894411+00:00",
+  "checked_at": "2026-11-29T14:12:56.025579+00:00",
   "version": "product-v2",
-  "files_checked": 33,
-  "ui_manifest_sha256": "dd44e04f49502ccfd7a28f730e8ae3cab5331cde4153f54898d16845a03d1c5c",
+  "files_checked": 34,
+  "ui_manifest_sha256": "eef4a8cf02937f3e1d3056fb3863176990fdd60d870bc28daf2c1fce527dc41b",
   "analysis_pipeline_sha256": "4b98f9a009847580c82b50d5862b375b1a18917b190f5955957c1cb8b51ce4c8",
   "scope": "Default UI, submission recovery and real-video user journey; no algorithm changes",
   "analysis_files_and_private_config_unchanged": 244,
@@ -11,8 +11,8 @@
   "new_training": false,
   "new_manual_labels": false,
   "tests": {
-    "regression-tests.xml": {
-      "tests": 155,
+    "regression-final.xml": {
+      "tests": 200,
       "failures": 0,
       "errors": 0,
       "skipped": 0
@@ -38,6 +38,9 @@
       "Saved explanation supports read-only retry without issuing a new assistant turn",
       "1512px desktop and 390px mobile have no page overflow; mobile navigation works",
       "Upload entry explains local video handling and default external-call behavior before a user submits media",
+      "Saved findings precede the video; evidence and video shortcuts move focus correctly at desktop and both mobile widths",
+      "Export failure or wrong report produces an inline error; retry downloads the selected report",
+      "Reference list retry reopens side-by-side playback from the same completed request",
       "Temporary processing failures offer an explicit same-video retry without re-uploading",
       "Corrupt browser restore values fall back safely; a run belonging to another practice is rejected before findings are displayed"
     ],
@@ -48,17 +51,19 @@
       "Drop response after server committed the turn",
       "Media HTTP 410",
       "Evidence HTTP 503",
-      "Explanation HTTP 503"
+      "Explanation HTTP 503",
+      "Export HTTP 503, wrong report identity and reference lookup HTTP 503"
     ],
     "screenshots": [
+      "desktop-overview.png",
       "desktop-findings.png",
       "offline-recovery.png",
       "request-recovery.png",
       "desktop-default.png",
       "mobile-default.png"
     ],
-    "ui_manifest_sha256": "dd44e04f49502ccfd7a28f730e8ae3cab5331cde4153f54898d16845a03d1c5c",
-    "recovered_run_id": "2370d408-4caa-4aed-a20f-2e81548c6d69",
+    "ui_manifest_sha256": "eef4a8cf02937f3e1d3056fb3863176990fdd60d870bc28daf2c1fce527dc41b",
+    "recovered_run_id": "21221742-80b9-435e-b935-50904dbe4cc4",
     "vision_calls": 0,
     "llm_calls": 0
   },
@@ -69,57 +74,117 @@
       "New real public video upload is validated; no analysis starts before the user requests it",
       "Polling interruption and page refresh recover the original in-flight analysis without creating a second run",
       "Real default GPU stages complete successfully and the UI shows the requested coverage",
+      "Uploaded file, saved prediction, displayed counts and exported category decisions agree",
       "Completed real review exports as a non-empty standalone HTML document",
-      "Recap reuses the completed analysis with zero extra vision calls; practice history contains exactly the analysis and recap"
+      "Recap reuses the completed analysis with zero extra vision calls; practice history contains exactly the analysis and recap",
+      "Two category-scoped assistant turns used the same source execution with zero CV calls; guided confirmation defaulted to explanation",
+      "Confirmed checklist draft and retry after HTTP 503 saved one next-practice item to the original session; mobile reopen and keyboard dismissal passed"
     ],
     "snapshots": [
       "real-progress.png",
       "real-completed.png"
     ],
-    "ui_manifest_sha256": "dd44e04f49502ccfd7a28f730e8ae3cab5331cde4153f54898d16845a03d1c5c",
+    "ui_manifest_sha256": "eef4a8cf02937f3e1d3056fb3863176990fdd60d870bc28daf2c1fce527dc41b",
     "workspace": {
-      "session_id": "275cc71f-5426-4c31-8945-5b6fef42a0a5",
-      "clip_id": "645abe23-705b-4cae-a3f9-da67296f3aca",
-      "asset_id": "ff43479c-f38b-40e5-84b7-b4c27fb9c526",
+      "session_id": "b8baa141-8680-4a29-92f1-d857979079f3",
+      "clip_id": "ab95338f-48db-405d-96b6-5a33e2d57a6b",
+      "asset_id": "b9aee5e5-72cb-403e-960d-0482507f728a",
       "name": "video.mp4"
     },
-    "run_id": "8482e113-908a-46f5-9b1d-07df0d649556",
+    "run_id": "ff3fa39a-7862-4067-8ccb-d56edf6684de",
     "status": "completed",
     "tools": [
       {
         "tool_id": "pose.extract",
         "status": "succeeded",
-        "duration_ms": 65885.1
+        "duration_ms": 186264.64
       },
       {
         "tool_id": "skeleton.predict",
         "status": "succeeded",
-        "duration_ms": 7610.04
+        "duration_ms": 20181.08
       },
       {
         "tool_id": "rgb.predict",
         "status": "succeeded",
-        "duration_ms": 19253.31
+        "duration_ms": 46139.74
       },
       {
         "tool_id": "fusion.predict",
         "status": "succeeded",
-        "duration_ms": 7273.42
+        "duration_ms": 19020.26
       }
     ],
-    "export_bytes": 64678,
-    "recap_run_id": "8b0e49f1-6f02-4146-bf51-ad29f7efe1a9",
+    "consistency": {
+      "video_sha256": "fbddfe4123187ac27297b9503f7f2947360baa542ce21b5cbe5a5034ac55169a",
+      "categories": 11,
+      "export_rows": 11,
+      "raw_flagged": [
+        4
+      ],
+      "review_flagged": [
+        4
+      ],
+      "uncertain": []
+    },
+    "export_bytes": 64716,
+    "recap_run_id": "309ab411-08ba-4be1-88b8-6693f91451cc",
     "llm_calls": 0
   },
-  "deepseek_live_tested": false,
+  "readiness": {
+    "passed": true,
+    "ui_manifest_sha256": "eef4a8cf02937f3e1d3056fb3863176990fdd60d870bc28daf2c1fce527dc41b",
+    "browser_errors": [],
+    "submitted_turns": 0,
+    "checks": [
+      "Upload recovers when capabilities return",
+      "New practice starts with full review and default time limit",
+      "Unverified source blocks analysis and can be retried in the same practice"
+    ]
+  },
+  "followup_journeys": {
+    "passed": true,
+    "ui_manifest_sha256": "eef4a8cf02937f3e1d3056fb3863176990fdd60d870bc28daf2c1fce527dc41b",
+    "checks": [
+      "Notes recover in place after HTTP 503 and a malformed browser draft",
+      "Reopening the same history item keeps the review usable",
+      "A history read failure recovers without changing the selected practice",
+      "Comparison retries list and result reads, rejects mismatched IDs, and clears obsolete results and errors",
+      "A concurrent note update preserves the local text until the user confirms reload",
+      "Carry notebook goals into another clip, recover a lost write acknowledgement once, then clear the focus",
+      "Retry a failed earlier recap in place and return to the original new practice",
+      "Cancel at clarification, reload the same practice and start again without unintended vision calls"
+    ],
+    "browser_errors": []
+  },
+  "live_followup": {
+    "passed": true,
+    "status": "completed",
+    "goal_code": "LLM_GOAL_PARSED",
+    "called": true,
+    "scope": [
+      4
+    ],
+    "original_source": true,
+    "vision_tools": 0,
+    "ui_manifest_sha256": "eef4a8cf02937f3e1d3056fb3863176990fdd60d870bc28daf2c1fce527dc41b"
+  },
+  "deepseek_live_tested": true,
   "limitations": [
     "One real public CPR clip validates the engineering journey, not clinical accuracy or generalisation.",
-    "Default LLM mode is disabled; existing historical DeepSeek acceptance does not validate this UI build.",
+    "Browser fault injection and the full video flow use offline mode. Any live provider sample is reported separately.",
     "Practice search covers the 50 most recent records. Browser drafts require available local storage."
   ],
   "acceptance_script_hashes": {
-    "scripts/product_ux_acceptance.cjs": "5a7809b68562987b8c14d80e1b3cab7a93d0c322d9b9b2e132b4c692b737ba09",
-    "scripts/product_real_flow.cjs": "21edc615ce9f0bd4a4aab8765ceb7a493007d43064005fb33c58ef29a6ce4e9e",
+    "scripts/product_ux_acceptance.cjs": "0da8dd93e69759b26dab415eeb916a94df90e5d4b27bfff77d5d5b9eac6764e6",
+    "scripts/product_real_flow.cjs": "9755db07130bfc82fec1e7013667c1182b53c387aa4709c45c30729c32781fdf",
+    "scripts/product_followup_acceptance.cjs": "58a3c1f8e985ec114e624efe7f2bb8bbe3467f76db2bf61dca9e39f81e543c33",
+    "scripts/product_readiness_acceptance.cjs": "aedf74a44fecde92b656cee5eba9d99b6044687c855b001663b8d8ac34bcf230",
+    "scripts/product_review_assertions.cjs": "ecbeb98ae402a9bfd351cf7393affecd116c7ea802c5995326f88ffb5a7328ad",
     "tests/test_product_frontend.py": "49d76d68767aad1faf2be67c9ec18ae96d00a5dce27e98c7111dc2d0633343a6"
+  },
+  "delivery_guides": {
+    "docs/当前主线-演示与交付.html": "90957713645e7b8f74b08ea5dd8980763a81e08a0d8b4e2e6c13f9d7a42bd952",
+    "docs/当前主线-启动与交付.txt": "dbfb965a73607927b261c140a46e878fabeff279c62dbd6e9db526c3b7cd0d7f"
   }
 }

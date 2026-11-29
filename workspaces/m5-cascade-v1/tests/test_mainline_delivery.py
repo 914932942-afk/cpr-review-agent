@@ -115,3 +115,9 @@ def test_navigation_refuses_active_tasks(client, monkeypatch):
     catalogue(c, path, case)
     monkeypatch.setattr(c.app.state.runtime.store, "active_runs", lambda: [{"id": "active"}])
     assert c.get("/demo/open/D03").json()["error"]["error_code"] == "DEMO_REVIEW_BUSY"
+    browser = c.get("/demo/open/D03", headers={"Accept": "text/html"})
+    assert browser.status_code == 409
+    assert 'href="/"' in browser.text and "重新打开此案例" in browser.text
+    assert "localStorage" not in browser.text
+    monkeypatch.setattr(c.app.state.runtime.store, "active_runs", lambda: [])
+    assert c.get("/demo/open/D03", headers={"Accept": "text/html"}).status_code == 200

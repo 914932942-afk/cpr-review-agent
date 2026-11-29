@@ -30,6 +30,9 @@ async function waitFor(fn,timeout=25000){const start=Date.now();while(!await fn(
   for(const [css,state] of [['flagged','model_flagged'],['uncertain','uncertain'],['clear','not_flagged'],['unchecked','not_evaluated']]){
    assert.equal(Number(await page.locator('.summary-stat.'+css+' b').innerText()),Object.values(states).filter(x=>x===state).length);
   }
+  assert.equal(await page.locator('#review-assistant').isVisible(),false);
+  await screenshot(page,'desktop-overview.png');
+  await page.getByRole('button',{name:'Open review assistant'}).click();
   await page.getByRole('region',{name:'Categories needing another look'}).waitFor();
   await page.getByText('selected categories are flagged for review.',{exact:false}).waitFor();
   assert.equal(await page.locator('.assistant-answer > p > strong').first().innerText(),String(Object.values(states).filter(x=>x==='model_flagged').length));
@@ -106,15 +109,30 @@ async function waitFor(fn,timeout=25000){const start=Date.now();while(!await fn(
   await waitFor(async()=>!await page.getByText('This video could not be played.').isVisible());
   result.checks.push('Unavailable video has a recovery action; saved findings remain visible; retry restores playback');result.faults.push('Media HTTP 410');
 
-  await page.route('**/api/reports/*/evidence',route=>route.fulfill({status:503,contentType:'application/json',body:'{}'}));await page.reload();
-  await page.getByRole('button',{name:'Retry evidence check'}).waitFor();
-  await page.unroute('**/api/reports/*/evidence');await page.getByRole('button',{name:'Retry evidence check'}).click();
-  await page.getByText('Saved source checked',{exact:false}).waitFor();result.checks.push('Evidence loading failure supports explicit read-only recovery');result.faults.push('Evidence HTTP 503');
-
-  await page.route('**/api/reports/*/explanation',route=>route.fulfill({status:503,contentType:'application/json',body:'{}'}));await page.reload();
-  await page.getByRole('button',{name:'Retry saved explanation'}).waitFor();
-  await page.unroute('**/api/reports/*/explanation');await page.getByRole('button',{name:'Retry saved explanation'}).click();
-  await page.getByText('From saved results',{exact:false}).waitFor();result.checks.push('Saved explanation supports read-only retry without issuing a new assistant turn');result.faults.push('Explanation HTTP 503');
+  async function retryReportRead(endpoint, buttonName, successText) {
+    const pattern='**/api/reports/*/'+endpoint;
+    // Initial reads can overlap. Keep the fault active until the user's retry click.
+    await page.route(pattern,async route=>{
+      const clicked=await page.evaluate(()=>document.documentElement.dataset.retryClicked==='yes');
+      return clicked ? route.continue() : route.fulfill({status:503,json:{}});
+    });
+    await page.reload();
+    const retry=page.getByRole('button',{name:buttonName,exact:true});
+    await retry.waitFor();
+    await page.evaluate(name=>{
+      document.addEventListener('click',e=>{
+        if(e.target.closest('button')?.textContent.trim()===name)
+          document.documentElement.dataset.retryClicked='yes';
+      },true);
+    },buttonName);
+    await retry.click();
+    await page.getByText(successText,{exact:false}).waitFor();
+    await page.unroute(pattern);
+  }
+  await retryReportRead('evidence','Retry evidence check','Saved source checked');
+  result.checks.push('Evidence loading failure supports explicit read-only recovery');result.faults.push('Evidence HTTP 503');
+  await retryReportRead('explanation','Retry saved explanation','From saved results');
+  result.checks.push('Saved explanation supports read-only retry without issuing a new assistant turn');result.faults.push('Explanation HTTP 503');
 
   assert.ok(await page.locator('.product-main').isVisible());
   const desktopWidth=await page.evaluate(()=>({width:innerWidth,scroll:document.documentElement.scrollWidth}));assert.ok(desktopWidth.scroll<=desktopWidth.width);
@@ -131,6 +149,72 @@ async function waitFor(fn,timeout=25000){const start=Date.now();while(!await fn(
   await page.evaluate(()=>{localStorage.removeItem('cpr.workspace');localStorage.removeItem('cpr.runId');});
   await page.goto(base);await page.getByRole('note').filter({hasText:'Your video stays in this review workspace'}).waitFor();
   result.checks.push('Upload entry explains local video handling and default external-call behavior before a user submits media');
+
+  const uploadGuide = page.locator('.upload-guidance');
+  assert(await uploadGuide.isVisible());
+  assert.match(await uploadGuide.innerText(), /8–900 frames · up to 45 seconds/);
+  assert.equal(await page.getByRole('link',{name:'Explore demo cases'}).getAttribute('href'), '/demo');
+  await page.goto(base+'/demo/open/D01');
+  const exportLink=page.getByRole('link',{name:'Export review',exact:true});
+  await exportLink.waitFor();
+  const overview = page.getByRole('region',{name:'Findings overview'});
+  const recording = page.getByRole('region',{name:'Practice video',exact:true});
+  for (const width of [1440,390,320]) {
+    await page.setViewportSize({width,height:900});
+    assert((await overview.boundingBox()).y < (await recording.boundingBox()).y);
+    if (width === 1440) {
+      const library = page.locator('.session-library');
+      assert((await page.locator('.app-sidebar').boundingBox()).width >= width * 0.21);
+      assert(await library.evaluate(el => el.scrollWidth <= el.clientWidth + 1));
+    }
+    const player = recording.locator('.practice-video-pane video');
+    await page.waitForFunction(() => document.querySelector('.practice-video-pane video')?.videoWidth > 0);
+    assert(await player.evaluate(v => Math.abs(v.clientWidth / v.clientHeight - v.videoWidth / v.videoHeight) < 0.03));
+    assert(await page.evaluate(()=>document.documentElement.scrollWidth <= innerWidth));
+    await page.getByRole('link',{name:'Inspect evidence'}).click();
+    assert.equal(await page.evaluate(()=>document.activeElement.id),'review-evidence');
+    await page.getByRole('link',{name:'Review video',exact:true}).click();
+    assert.equal(await page.evaluate(()=>document.activeElement.id),'practice-video');
+  }
+  await page.setViewportSize({width:1512,height:1050});
+  result.checks.push('Saved findings precede the video; evidence and video shortcuts move focus correctly at desktop and both mobile widths');
+  const exportUrl=base+await exportLink.getAttribute('href');
+  const downloads=[];
+  const trackDownload=file=>downloads.push(file);
+  page.on('download',trackDownload);
+  await page.route(exportUrl,route=>route.fulfill({status:503,json:{}}));
+  await exportLink.click();
+  await page.getByRole('alert').filter({hasText:'Export is unavailable'}).waitFor();
+  await page.unroute(exportUrl);
+  await page.route(exportUrl,route=>route.fulfill({
+    status:200,headers:{'Content-Type':'text/html','X-CPR-Report-ID':'another-report'},body:'<html></html>',
+  }));
+  await exportLink.click();
+  await page.getByRole('alert').filter({hasText:'Could not verify'}).waitFor();
+  assert.equal(downloads.length,0);
+  await page.unroute(exportUrl);
+  const [download]=await Promise.all([page.waitForEvent('download'),exportLink.click()]);
+  assert.equal(await download.failure(),null);
+  assert.equal(downloads.length,1);
+  page.off('download',trackDownload);
+  result.checks.push('Export failure or wrong report produces an inline error; retry downloads the selected report');
+
+  const lookup='**/api/runs/*/references';
+  const answer=page.getByLabel('Reference search result',{exact:true});
+  await page.route(lookup,route=>route.fulfill({status:503,json:{}}));
+  await page.getByRole('button',{name:'Compare references',exact:true}).click();
+  const retryRefs=answer.getByRole('button',{name:'Retry loading references'});
+  await retryRefs.waitFor();
+  const referenceRun=await page.evaluate(()=>localStorage.getItem('cpr.runId'));
+  const referenceHistory=(await get('/api/sessions/'+d01.workspace.session_id+'/history')).items.length;
+  await page.unroute(lookup);
+  await retryRefs.click();
+  await answer.getByRole('button',{name:'Open side-by-side'}).click();
+  await page.getByLabel('Reference video comparison').waitFor();
+  assert.equal(await page.evaluate(()=>localStorage.getItem('cpr.runId')),referenceRun);
+  assert.equal((await get('/api/sessions/'+d01.workspace.session_id+'/history')).items.length,referenceHistory);
+  result.checks.push('Reference list retry reopens side-by-side playback from the same completed request');
+  result.faults.push('Export HTTP 503, wrong report identity and reference lookup HTTP 503');
 
   const workspaces=await get('/api/workspaces');
   let retryCase=null;

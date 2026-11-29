@@ -98,6 +98,12 @@ export default function EvidencePanel({
               How this was assessed <Icon name="chevron" size={13} />
             </summary>
             <p>{record.decision_note}</p>
+            <div className="evidence-scale" aria-hidden="true">
+              <i
+                style={{ width: `${Math.max(0, Math.min(1, record.uncalibrated_score)) * 100}%` }}
+              />
+              <span style={{ left: `${Math.max(0, Math.min(1, record.threshold)) * 100}%` }} />
+            </div>
             <dl>
               <div>
                 <dt>Raw branch score</dt>

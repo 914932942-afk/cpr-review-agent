@@ -6,7 +6,7 @@
 3. 浏览器打开 http://127.0.0.1:8013/demo
 4. 按页面进入 D01、D02、D03 案例。
 
-DeepSeek：默认关闭。只有需要真实文字追问时才运行 .\scripts\start.ps1 -EnableDeepSeek；密钥仅从项目根目录 .env 私下读取，不进入命令行、视觉子进程或交付文件。演示结束后重新运行 .\scripts\start.ps1 切回默认关闭模式。
+DeepSeek 默认启用，在根目录 .env 配置 DEEPSEEK_API_KEY 后启动。使用 .\scripts\start.ps1 -Offline 可切换到离线引导模式。更换模式需重启服务。
 
 案例：
 D01 完整复盘：四阶段视觉分析，随后解释、摘要、参考视频均复用已保存结果。
@@ -24,11 +24,11 @@ D03 下一次练习：只保存上一次的下一关注点，当前视频仍没�
 数据与限制：仅使用已有公开 CPR-Coach 视频和冻结模型；系统输出是训练复盘辅助信息，不是专业认证、医疗诊断或急救指导。
 - data/mainline-delivery-v1/mainline-ui-acceptance.json：离线用户流程通过；播放、解释、摘要、导出、刷新恢复、390px移动宽度通过，D02重点复核与扩大检查链路已验证，0次新增视觉调用。
 - data/mainline-delivery-v1/mainline-deepseek-ui-acceptance.json：DeepSeek界面追问通过；限定到手臂弯曲范围，2次语言模型调用，0次新增视觉调用，预测结果保持一致。
-- 最终运行状态：8013端口已恢复默认disabled，provider_calls=0；.env与冻结算法配置哈希未改变。
+- 历史离线验收时的运行状态：8013端口使用 disabled，provider_calls=0；.env与冻结算法配置哈希未改变。
 - docs/模块交接与版本冻结-v1.html：五个模块的负责人、输入/输出契约、改进算法、验证命令、指标和边界。
 - docs/当前主线-验收指标.html：一页展示 M1-M5、Agent、工程与数据门槛的验收数字。
 - data/mainline-delivery-v1/module-contracts.json + scripts/verify_module_handoff.py：结构化交接契约和冻结文件校验。
-- 第6项体验优化已落在当前主线演示页：补充默认 Guided review / DeepSeek 状态、分析阶段解释、错误恢复、导出和刷新恢复提示；主线前端与视觉 pipeline 继续保持冻结。
+- 第6项体验优化已落在当前主线演示页：补充 Guided review / DeepSeek 状态、分析阶段解释、错误恢复、导出和刷新恢复提示；主线前端与视觉 pipeline 继续保持冻结。
 - data/mainline-delivery-v1/demo-guide-mobile.png：演示页 390px 移动宽度验收，无浏览器错误和外部请求。
 - scripts/final_acceptance.py：最终只读验收入口；检查运行态、D01/D02/D03、异常视频边界、离线/DeepSeek UI 记录和冻结契约，不启动新的视觉或大模型调用。
 - data/mainline-delivery-v1/final-acceptance.json：最终验收结果；当前通过，0 次新增视觉调用，0 次新增大模型调用。

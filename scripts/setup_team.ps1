@@ -47,6 +47,6 @@ if (-not (Test-Path -LiteralPath $taskEnv)) {
 }
 & $taskWeb scripts/run_main.py --check --mode disabled
 if ($LASTEXITCODE -ne 0) { throw 'Mainline integrity check failed.' }
-Write-Host 'Ready: .\scripts\start.ps1'
+Write-Host 'Ready: set DEEPSEEK_API_KEY in .env and run .\scripts\start.ps1, or run .\scripts\start.ps1 -Offline'
 Write-Host 'Workspace: http://127.0.0.1:8013/'
 Write-Host 'Demo guide: http://127.0.0.1:8013/demo'

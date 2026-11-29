@@ -42,6 +42,8 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\setup_team.ps1 -In
 
 ### 3. 启动
 
+先在仓库根目录的 `.env` 中填写 `DEEPSEEK_API_KEY`。使用离线演示时，给下面的命令加上 `-Offline`。
+
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\start.ps1
 ```
@@ -84,25 +86,11 @@ workspaces/m5-cascade-v1/data/public_cpr/rgb-acceptance-v1/records/SupC04--r00--
 
 浏览器草稿仅存于本机浏览器；服务器历史记录保存在 SQLite。浏览器禁用本地存储时会提示，此时请保持页面打开直到提交确认。新界面独立校验完整性，保留原分析、标签、模型和已存报告版本。
 
-## DeepSeek（可选，默认关闭）
+## DeepSeek 与离线模式
 
-**没有 API key 也能启动和完成视觉分析。** 默认 Guided review 使用按钮、表单和证据模板；自由文字会要求确认结构化任务。
+正式启动入口默认启用 DeepSeek。它可解析自由文字、辅助解释已有结果，视频和视觉推理留在本机。提问和必要的结构化上下文可能发送到 DeepSeek，并产生 API 费用。
 
-需要真实文字理解时，在自己电脑的仓库根目录 `.env` 填写：
-
-```dotenv
-CPR_LLM_MODE=disabled
-CPR_ML_PYTHON=C:/你自己的环境/python.exe
-DEEPSEEK_API_KEY=仅在本机填写真实Key
-DEEPSEEK_BASE_URL=https://api.deepseek.com
-DEEPSEEK_MODEL=deepseek-flash
-```
-
-```powershell
-.\scripts\start.ps1 -EnableDeepSeek
-```
-
-填 key 不会自动启用外呼，必须显式加 `-EnableDeepSeek`。语言模型只处理文字目标与受限的结果组织，视频不会发送到 DeepSeek。`.env`、虚拟环境、下载缓存和本地运行数据库均被 Git 忽略；Release 不含 `.env`、key 或鉴权头。
+在仓库根目录的本地 `.env` 中填入自己的 `DEEPSEEK_API_KEY`，保留安装时生成的 `CPR_ML_PYTHON`。无 key 或需要全程离线演示时，运行 `.\scripts\start.ps1 -Offline`，仍可分析视频、查看证据和使用引导式复盘。更换模式后需重启服务。`-CheckOnly` 可检查配置，无需调用模型。
 
 ## 五个模块
 
@@ -190,7 +178,7 @@ docs/                                    工程、算法与交接说明
 | 工作区锁冲突 | 关闭旧服务再启动，不删除正在使用的锁 |
 | CUDA 不可用 | 检查 NVIDIA 驱动、CUDA 版 PyTorch 和 `CPR_ML_PYTHON`；本版本新视频推理需要 GPU |
 | 上传失败 | 完整 MP4/MOV/WebM；小于 50 MiB、8–900 帧、最长 45 秒、固定分辨率不超过 4K |
-| DeepSeek 不可用 | 使用默认 Guided review；检查自己的 key 与配置模型可用性 |
+| DeepSeek 不可用 | 可用 -Offline 启动引导式复盘；检查自己的 key 与配置模型可用性 |
 
 ## 范围与来源
 

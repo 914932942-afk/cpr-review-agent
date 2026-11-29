@@ -77,7 +77,7 @@ export default function PracticeContinuityPanel({
     setPreview(null);
     setError('');
     setLoading(true);
-    dialog.current?.showModal();
+    if (!dialog.current?.open) dialog.current?.showModal();
     try {
       const r = await fetch(
         `/api/sessions/${encodeURIComponent(data.session_id)}/continuity/recaps/${encodeURIComponent(item.report_id)}`,
@@ -225,6 +225,10 @@ export default function PracticeContinuityPanel({
         ref={dialog}
         className="previous-recap-dialog"
         aria-label="Previous practice recap"
+        onClose={() => {
+          request.current?.abort();
+          setLoading(false);
+        }}
         onClick={(e) => {
           if (e.target === e.currentTarget) dialog.current?.close();
         }}
@@ -243,7 +247,14 @@ export default function PracticeContinuityPanel({
           </button>
         </div>
         {loading && <p role="status">Checking the earlier saved source…</p>}
-        {error && <p role="status">{error}</p>}
+        {error && (
+          <p role="status">
+            {error}{' '}
+            <button className="quiet" onClick={() => void view()}>
+              Retry recap
+            </button>
+          </p>
+        )}
         {preview && (
           <>
             <p className="previous-video-name">

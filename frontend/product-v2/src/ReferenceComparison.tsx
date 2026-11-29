@@ -30,10 +30,12 @@ export type ReferenceLookup = {
 export function ReferenceAnswer({
   data,
   onOpen,
+  onRetry,
   names,
 }: {
   data: ReferenceLookup | null;
   onOpen: () => void;
+  onRetry: () => void;
   names: Record<string, string>;
 }) {
   const missing = data?.unavailable_label_ids || [];
@@ -46,6 +48,15 @@ export function ReferenceAnswer({
       <h3>Compare with a research reference</h3>
       {!data ? (
         <p>Checking reference sources…</p>
+      ) : data.status === 'load_error' ? (
+        <>
+          <p role="status">
+            The reference list could not be loaded. Retry to reopen it for this review.
+          </p>
+          <button className="secondary" onClick={onRetry}>
+            Retry loading references
+          </button>
+        </>
       ) : data.status !== 'available' ? (
         <p role="status">
           No verified reference is available for this request. Your saved findings are unchanged.

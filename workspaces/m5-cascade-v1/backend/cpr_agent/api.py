@@ -605,9 +605,13 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 video_name = runtime().store.get("asset", prediction["asset_id"])["name"]
             except DomainError:
                 pass
-        return HTMLResponse(
-            render_saved_review(snapshot, evidence, video_name, report_explanation(report_id))
-        )
+        from .posture_review import REPLAY_NOTE, replay_cue
+
+        page = render_saved_review(snapshot, evidence, video_name, report_explanation(report_id))
+        if replay_cue(runtime().store, settings, snapshot, evidence):
+            heading = '<h2>Recorded findings</h2>'
+            page = page.replace(heading, REPLAY_NOTE + heading, 1)
+        return HTMLResponse(page, headers={"X-CPR-Report-ID": report_id})
 
     from .mainline_demo import router as mainline_demo_router
 

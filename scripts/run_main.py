@@ -31,7 +31,7 @@ def provider_values(path, environment):
 def main():
     p = argparse.ArgumentParser()
     p.add_argument("--port", type=int, default=8013)
-    p.add_argument("--mode", choices=["disabled", "deepseek"], default="disabled")
+    p.add_argument("--mode", choices=["disabled", "deepseek"], default="deepseek")
     p.add_argument("--check", action="store_true")
     args = p.parse_args()
     if not 1024 <= args.port <= 65535:
@@ -71,7 +71,7 @@ def main():
     if args.mode == "deepseek" and not settings.deepseek_api_key:
         for k in PROVIDER_KEYS:
             os.environ.pop(k, None)
-        raise SystemExit("DeepSeek key missing; configure it privately in the project root .env")
+        raise SystemExit("DeepSeek key missing; configure it privately in the project root .env or use scripts/start.ps1 -Offline")
     # Settings capture the secret. It must not reach CV child processes or process args.
     for k in PROVIDER_KEYS:
         os.environ.pop(k, None)

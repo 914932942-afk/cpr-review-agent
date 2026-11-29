@@ -40,9 +40,9 @@ def main() -> None:
             "current product needs both boundary tests and real-video acceptance")
     manifest = json.loads(MANIFEST.read_text(encoding="utf-8"))
     acceptance = manifest["acceptance"]
-    files = manifest["files"]
+    files = product_record["delivery_guides"]
 
-    # The runtime gate is read-only and must stay in the default safe mode.
+    # The runtime gate is read-only and must stay in the configured default mode.
     with httpx.Client(base_url="http://127.0.0.1:8013", timeout=10, trust_env=False) as client:
         health = client.get("/api/health")
         capabilities = client.get("/api/capabilities")
@@ -55,7 +55,7 @@ def main() -> None:
         require(presentation.json().get("ui_manifest_sha256") == product["ui_manifest_sha256"],
                 "running service is using an older UI; restart the default service")
         require(h.get("status") == "ok", "service is not healthy")
-        require(h.get("llm") == "disabled", "default runtime must keep LLM disabled")
+        require(h.get("llm") == "deepseek", "default runtime must enable DeepSeek")
         require(h.get("graph_version") == manifest["graph_version"], "graph version drift")
         require(h.get("bundle_sha256") == manifest["model_bundle_sha256"], "model bundle drift")
         require(h.get("vision_pipeline") == "branches", "unexpected vision pipeline")
@@ -85,13 +85,13 @@ def main() -> None:
 
     # The two user-facing delivery documents are included in the manifest.
     for rel in ("docs/当前主线-演示与交付.html", "docs/当前主线-启动与交付.txt"):
-        require(rel in files, f"delivery manifest does not track {rel}")
+        require(rel in files, f"product verification does not track {rel}")
         require(sha256(ROOT / rel) == files[rel], f"delivery document hash drift: {rel}")
 
     result = {
         "passed": True,
         "graph_version": manifest["graph_version"],
-        "default_llm_mode": "disabled",
+        "default_llm_mode": h["llm"],
         "demo_cases": ["D01", "D02", "D03"],
         "negative_video_cases": len(negatives),
         "offline_ui_browser_errors": len(ui.get("browser_errors", [])),
@@ -106,8 +106,10 @@ def main() -> None:
         "product_ui_manifest_sha256": product["ui_manifest_sha256"],
         "product_browser_checks": len(product_record["browser"]["checks"]),
         "product_real_video_stages": len(product_record["real_video"]["tools"]),
-        "product_ui_deepseek_tested": False,
+        "product_ui_deepseek_tested": product_record["deepseek_live_tested"],
+        "product_followup_checks": len(product_record["followup_journeys"]["checks"]),
         "deepseek_ui_record_scope": "historical_frozen_ui",
+        "current_deepseek_evidence": product_record.get("live_followup"),
     }
     output = OUT / "final-acceptance.json"
     output.write_text(json.dumps(result, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")

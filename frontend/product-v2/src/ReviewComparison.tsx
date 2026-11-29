@@ -45,6 +45,8 @@ export default function ReviewComparison({ reportId }: { reportId: string }) {
   const [open, setOpen] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+  const [listRevision, setListRevision] = useState(0);
+  const [comparisonRevision, setComparisonRevision] = useState(0);
   const [result, setResult] = useState<Comparison | null>(null);
   function close() {
     dialog.current?.querySelectorAll('video').forEach((v) => v.pause());
@@ -68,6 +70,8 @@ export default function ReviewComparison({ reportId }: { reportId: string }) {
       })
       .then((v) => {
         if (!ctrl.signal.aborted) {
+          if (v.current?.report_id !== reportId || !Array.isArray(v.items))
+            throw Error('The report list could not be verified for this practice.');
           setOptions(v.items);
           if (v.status !== 'available') setError(reasons.SOURCE_UNAVAILABLE);
         }
@@ -79,7 +83,7 @@ export default function ReviewComparison({ reportId }: { reportId: string }) {
         if (!ctrl.signal.aborted) setLoading(false);
       });
     return () => ctrl.abort();
-  }, [reportId, open]);
+  }, [reportId, open, listRevision]);
   useEffect(() => {
     if (!open || !selected) return;
     const ctrl = new AbortController();
@@ -93,7 +97,10 @@ export default function ReviewComparison({ reportId }: { reportId: string }) {
         return r.json();
       })
       .then((v) => {
-        if (!ctrl.signal.aborted) setResult(v);
+        if (ctrl.signal.aborted) return;
+        if (v.left?.report_id !== selected || v.right?.report_id !== reportId)
+          throw Error('The returned comparison belongs to different records.');
+        setResult(v);
       })
       .catch((e) => {
         if (!ctrl.signal.aborted) setError(e.message);
@@ -102,7 +109,7 @@ export default function ReviewComparison({ reportId }: { reportId: string }) {
         if (!ctrl.signal.aborted) setLoading(false);
       });
     return () => ctrl.abort();
-  }, [reportId, selected, open]);
+  }, [reportId, selected, open, comparisonRevision]);
   return (
     <>
       <button
@@ -145,7 +152,12 @@ export default function ReviewComparison({ reportId }: { reportId: string }) {
           id="comparison-record"
           value={selected}
           disabled={loading && !options.length}
-          onChange={(e) => setSelected(e.target.value)}
+          onChange={(e) => {
+            setResult(null);
+            setError('');
+            setLoading(Boolean(e.target.value));
+            setSelected(e.target.value);
+          }}
         >
           <option value="">Choose a saved report</option>
           {options.map((o) => (
@@ -159,9 +171,17 @@ export default function ReviewComparison({ reportId }: { reportId: string }) {
         {error && (
           <p role="status" className="workspace-message">
             {error}
+            <button
+              className="quiet"
+              onClick={() =>
+                selected ? setComparisonRevision((v) => v + 1) : setListRevision((v) => v + 1)
+              }
+            >
+              {selected ? 'Retry comparison' : 'Retry loading records'}
+            </button>
           </p>
         )}
-        {!loading && !error && !options.length && (
+        {!loading && !error && !options.some((o) => o.source_available) && (
           <p>No other verified practice reports are available yet.</p>
         )}
         {result && result.status !== 'available' && (
@@ -196,6 +216,10 @@ export default function ReviewComparison({ reportId }: { reportId: string }) {
             <h3>
               {result.rows.length} shared {result.rows.length === 1 ? 'category' : 'categories'}
             </h3>
+            <p className="workspace-footnote">
+              This table compares the original model flags. The review overview also indicates which
+              findings need another look after calibration.
+            </p>
             <div className="record-table-wrap">
               <table className="record-table">
                 <thead>

@@ -11,11 +11,13 @@ export default function ContextPanel({
   context,
   labelNames,
   error,
+  onRetry,
   activity,
 }: {
   context: BoundContext | null;
   labelNames: Record<string, string>;
   error: string;
+  onRetry: () => void;
   activity?: 'reviewing' | 'waiting';
 }) {
   return (
@@ -27,8 +29,11 @@ export default function ContextPanel({
       <div>
         {error ? (
           <>
-            <strong>Reopen a saved review</strong>
+            <strong>Review paused</strong>
             <p>We couldn't confirm the current source.</p>
+            <button className="quiet" onClick={onRetry}>
+              Retry source check
+            </button>
           </>
         ) : context ? (
           <>

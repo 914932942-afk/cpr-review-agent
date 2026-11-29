@@ -3,7 +3,7 @@
 import html
 import json
 
-from fastapi import APIRouter
+from fastapi import APIRouter, Request
 from fastapi.responses import HTMLResponse
 
 from .config import ROOT
@@ -36,7 +36,6 @@ def router(runtime, settings):
             )
         return HTMLResponse(path.read_text(encoding="utf-8"), headers={"Cache-Control": "no-store"})
 
-    @routes.get("/demo/open/{case_id}", response_class=HTMLResponse)
     def open_case(case_id: str):
         cases = catalogue(settings)["cases"]
         case = next((c for c in cases if c["id"] == case_id), None)
@@ -88,5 +87,31 @@ def router(runtime, settings):
             + ';localStorage.setItem("cpr.workspace",JSON.stringify(c.workspace));if(c.run_id)localStorage.setItem("cpr.runId",JSON.stringify(c.run_id));else localStorage.removeItem("cpr.runId");location.replace("/");</script>',
             headers={"Cache-Control": "no-store"},
         )
+
+    @routes.get("/demo/open/{case_id}", response_class=HTMLResponse)
+    def navigate(case_id: str, request: Request):
+        try:
+            return open_case(case_id)
+        except DomainError as exc:
+            if "text/html" not in request.headers.get("accept", ""):
+                raise
+            busy = exc.code == "DEMO_REVIEW_BUSY"
+            title = "当前有复盘正在进行" if busy else "暂时无法打开这个案例"
+            message = (
+                "请回到工作台查看当前进度。完成后，可在这里重新打开演示案例。"
+                if busy else "请返回演示目录选择其他案例，或打开工作台查看已有练习。"
+            )
+            retry = '<a href="">重新打开此案例</a>' if busy else ""
+            return HTMLResponse(
+                '<!doctype html><html lang="zh-CN"><meta charset="utf-8">'
+                '<meta name="viewport" content="width=device-width, initial-scale=1">'
+                f'<title>{title}</title><style>body{{font:16px/1.7 system-ui;color:#193e46;'
+                'margin:10vh auto;padding:0 1.5rem;max-width:36rem}nav{display:flex;gap:1.2rem;'
+                'flex-wrap:wrap}a{color:#11695f}</style>'
+                f'<main><h1>{title}</h1><p>{message}</p><nav><a href="/">返回工作台</a>'
+                f'{retry}<a href="/demo">演示目录</a></nav></main></html>',
+                status_code=exc.status,
+                headers={"Cache-Control": "no-store", "Vary": "Accept"},
+            )
 
     return routes
