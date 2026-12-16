@@ -10,6 +10,28 @@ from cpr_agent.modules.contracts import CONTRACT_VERSION
 from cpr_agent.modules.registry import DEFAULT_SELECTIONS, build_registry
 
 
+def current_m1_profile():
+    """Use only the accepted M1 source pins. Never re-sign a locally edited algorithm."""
+
+    def read(name):
+        return json.loads((ROOT / "data" / name / "pipeline-manifest.json").read_text(encoding="utf-8"))
+
+    value, active = read("m1-optimization-v2"), read("m5-cascade-v1")
+    if value["model_bundle_sha256"] != active["model_bundle_sha256"]:
+        raise ValueError("M1_BUNDLE_MISMATCH")
+    pins = active["sources"]
+    required = set(value["sources"]) | {
+        "data/m1-m2-exploration-v1/m1-coherent/" + x + ".json" for x in ("selection", "protocol", "decision")
+    }
+    for name in sorted(required):
+        path = (ROOT / name).resolve()
+        if not path.is_relative_to(ROOT) or hashlib.sha256(path.read_bytes()).hexdigest() != pins[name]:
+            raise ValueError("M1_PIN_MISMATCH")
+    value["sources"] = {name: pins[name] for name in sorted(required)}
+    value["scope"] = "Current M1 coherent profile, no downstream slots"
+    return value
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--output", required=True, type=Path)
@@ -30,7 +52,7 @@ def main():
     selected = {key: getattr(args, key.lower()) or inherited[key] for key in DEFAULT_SELECTIONS}
     registry = build_registry()
     registry.validate_selection(selected)
-    value = json.loads((ROOT / "data/m1-optimization-v2/pipeline-manifest.json").read_text(encoding="utf-8"))
+    value = current_m1_profile()
     value.update(
         module_slots=selected,
         module_contract_version=CONTRACT_VERSION,

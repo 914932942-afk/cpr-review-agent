@@ -1,3 +1,4 @@
+import { zh } from './zh';
 import { type RefObject, useEffect, useState } from 'react';
 import Icon from './Icon';
 
@@ -40,57 +41,55 @@ export function ReferenceAnswer({
 }) {
   const missing = data?.unavailable_label_ids || [];
   return (
-    <section className="assistant-answer" aria-label="Reference search result">
+    <section className="assistant-answer" aria-label="参考视频搜索结果">
       <div className="answer-author">
         <Icon name="book" size={16} />
-        <strong>Review assistant</strong>
+        <strong>复盘助手</strong>
       </div>
-      <h3>Compare with a research reference</h3>
+      <h3>对照研究样本</h3>
       {!data ? (
-        <p>Checking reference sources…</p>
+        <p>正在核对参考视频来源…</p>
       ) : data.status === 'load_error' ? (
         <>
           <p role="status">
-            The reference list could not be loaded. Retry to reopen it for this review.
+            无法加载参考列表，请重试。
           </p>
           <button className="secondary" onClick={onRetry}>
-            Retry loading references
+            重新加载参考视频
           </button>
         </>
       ) : data.status !== 'available' ? (
         <p role="status">
-          No verified reference is available for this request. Your saved findings are unchanged.
+          暂无经过核验的参考视频，已保存的结果不受影响。
         </p>
       ) : (
         <>
           <p>
             {data.items.some((item) => item.kind === 'normal_label') &&
             data.items.some((item) => item.kind === 'error_label')
-              ? 'Choose a dataset-labelled “Correct” reference or an error example to compare with your practice.'
+              ? '可选择数据集标为“正确”的视频或错误示例，与自己的练习进行对照。'
               : data.items.some((item) => item.kind === 'normal_label')
-                ? 'A dataset-labelled “Correct” clip is available as a general reference.'
-                : 'A dataset-labelled error example is available for comparison.'}
+                ? '有一段数据集标为“正确”的视频，可作一般参考。'
+                : '有一段数据集标注的错误示例可供对照。'}
           </p>
           <button className="secondary" onClick={onOpen}>
-            <Icon name="play" size={15} /> Open side-by-side
+            <Icon name="play" size={15} /> 并排播放
           </button>
           {!!missing.length && (
             <p className="reference-missing">
-              A category-specific reference is unavailable for{' '}
-              {missing.map((i) => names[i] || 'the selected category').join(', ')}. General
-              references are listed separately.
+              暂无对应的专项参考视频：{' '}
+              {missing.map((i) => names[i] || '所选类别').join('、')}。通用参考视频单独列出。
             </p>
           )}
           {!!data.unavailable_entry_ids?.length && (
             <p className="reference-missing">
-              Some saved references could not be verified and have been omitted.
+              部分参考视频未能通过核验，已隐藏。
             </p>
           )}
         </>
       )}
       <p className="answer-limit">
-        These are public research samples with dataset labels, not certified demonstrations. This
-        lookup does not assess your video or change its findings.
+        这些公开研究样本使用数据集原始标签，未经专业示范认证。查看参考视频不会重新评估你的动作或改变已有结果。
       </p>
     </section>
   );
@@ -118,22 +117,22 @@ export default function ReferenceComparison({
   useEffect(() => setUnavailable(false), [runId, selectedId]);
   if (!selected) return null;
   return (
-    <section className="reference-pane" aria-label="Reference video comparison">
+    <section className="reference-pane" aria-label="视频对照">
       <div className="comparison-pane-heading">
         <span>
-          <Icon name="book" size={14} /> Dataset reference
+          <Icon name="book" size={14} /> 数据集参考视频
         </span>
-        <button className="icon-button" aria-label="Close comparison" onClick={onClose}>
+        <button className="icon-button" aria-label="关闭对照" onClick={onClose}>
           <Icon name="close" size={16} />
         </button>
       </div>
       <label className="sr-only" htmlFor="reference-choice">
-        Reference clip
+        参考视频
       </label>
       <select id="reference-choice" value={selectedId} onChange={(e) => onSelect(e.target.value)}>
         {data.items.map((item) => (
           <option key={item.id} value={item.id}>
-            {item.dataset_label} · {item.kind === 'normal_label' ? 'normal label' : 'error example'}
+            {zh(item.dataset_label)} · {item.kind === 'normal_label' ? '正常示例' : '错误示例'}
           </option>
         ))}
       </select>
@@ -145,52 +144,50 @@ export default function ReferenceComparison({
           muted
           playsInline
           preload="metadata"
-          aria-label="Dataset reference video"
+          aria-label="数据集参考视频播放器"
           src={`/api/runs/${encodeURIComponent(runId)}/reference-clips/${encodeURIComponent(selectedId)}/media`}
           onError={() => setUnavailable(true)}
         />
       </div>
       {unavailable ? (
         <p className="reference-missing" role="status">
-          This reference cannot be played or its source is no longer valid. Close the comparison and
-          search again.
+          无法播放或验证参考视频，请关闭对照后重新查找。
         </p>
       ) : (
         <>
           <p className="reference-label">
-            Dataset-labelled “{selected.dataset_label}”
+            数据集标注为“{zh(selected.dataset_label)}”
             {selected.kind === 'normal_label'
-              ? '. Not a certified demonstration.'
-              : '. An error example.'}
+              ? '，仅供参考，未经专业示范认证。'
+              : '，属于错误示例。'}
           </p>
           <button className="quiet play-comparison" onClick={onPlayBoth}>
-            <Icon name="play" size={14} /> Play both from start
+            <Icon name="play" size={14} /> 同时从头播放
           </button>
           <p className="comparison-timing">
-            Both clips start at zero. Their movements are not time-aligned.
+            两段视频均从头开始播放，动作时间点未对齐。
           </p>
         </>
       )}
       <details className="reference-source">
         <summary>
-          Source and use information <Icon name="chevron" size={12} />
+          来源与使用说明 <Icon name="chevron" size={12} />
         </summary>
         <p>
           {data.dataset} · {selected.record_id} · {selected.view} ·{' '}
-          {selected.duration_seconds.toFixed(1)} s
+          {selected.duration_seconds.toFixed(1)} 秒
         </p>
         <p>
-          Label taken from the published annotation. The complete clip was reconstructed from
-          existing source frames.
+          标签来自公开标注。完整视频由原始图像帧还原。
         </p>
         <a href={data.dataset_url} target="_blank" rel="noreferrer">
-          Dataset source ↗
+          数据集来源 ↗
         </a>
         <span> · </span>
         <a href={data.repository_url} target="_blank" rel="noreferrer">
-          Research project ↗
+          研究项目 ↗
         </a>
-        <p>{data.license_note}</p>
+        <p>{zh(data.license_note || '')}</p>
       </details>
     </section>
   );

@@ -20,6 +20,9 @@ spec.loader.exec_module(product)
 @pytest.fixture
 def installation(tmp_path, monkeypatch):
     ui = tmp_path / "frontend/product-v2"
+    (ui / "src").mkdir(parents=True)
+    for name in ("terms.json", "report.zh.json"):
+        (ui / "src" / name).write_bytes((MODULE.parents[1] / "frontend/product-v2/src" / name).read_bytes())
     (ui / "dist").mkdir(parents=True)
     (ui / "dist/index.html").write_text("<html>NEW PRODUCT UI</html>")
     pipeline = tmp_path / "workspaces/m5-cascade-v1/data/m5-cascade-v1/pipeline-manifest.json"
@@ -83,3 +86,36 @@ def test_ambiguous_or_missing_frontend_mount_is_rejected(installation, count):
     _, ui, _, _, _ = installation
     app = Starlette(routes=[Mount('/', StaticFiles(directory=ui/'dist'), name='frontend') for _ in range(count)])
     with pytest.raises(ValueError, match="MOUNT_AMBIGUOUS"): product.mount_product(app)
+
+def test_chinese_report_keeps_source_data_and_escapes_file_name(installation):
+    terms = product.ChineseReviewPages(None).terms
+    raw = '<pre>{"state":"model_flagged","name":"Bent arms"}</pre>'
+    page = ('<html lang="en"><p>Video: &lt;img&gt;.mp4 · Opened 2026-12-17 UTC</p>'
+            '<h1>Clip-level review</h1><p>Model flagged: Bent arms, Jump pressing.</p>'
+            '<p>1 model-flagged categories in this 11-category review scope.</p>'
+            '<td>Not flagged</td><td>Uncertain</td><td>Not evaluated</td>' + raw + '</html>')
+    result = product._report_zh(page, terms)
+    assert 'lang="zh-CN"' in result and '整段视频复盘' in result
+    assert '手臂弯曲、跳跃按压' in result and '11 个类别' in result
+    assert '未标记' in result and '待确认' in result and '未检查' in result
+    assert raw in result and '&lt;img&gt;.mp4' in result and '<img>' not in result
+
+
+def test_chinese_export_preserves_headers_and_non_html(installation):
+    from starlette.responses import HTMLResponse
+
+    async def export(request):
+        key = request.path_params['id']
+        if key == 'missing':
+            return JSONResponse({'code': 'NOT_FOUND'}, status_code=404)
+        return HTMLResponse('<h2>Recorded findings</h2>', headers={'X-CPR-Report-ID': key})
+
+    app = Starlette(routes=[Route('/api/reports/{id}/export', export)])
+    app.add_middleware(product.ChineseReviewPages)
+    with TestClient(app) as client:
+        page = client.get('/api/reports/r1/export')
+        assert page.text == '<h2>分析结果</h2>'
+        assert int(page.headers['content-length']) == len(page.content)
+        assert page.headers['X-CPR-Report-ID'] == 'r1'
+        missing = client.get('/api/reports/missing/export')
+        assert missing.status_code == 404 and missing.json() == {'code': 'NOT_FOUND'}

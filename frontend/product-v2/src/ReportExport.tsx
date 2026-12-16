@@ -5,7 +5,7 @@ class ExportError extends Error {}
 
 export default function ReportExport({ reportId }: { reportId: string }) {
   const url = '/api/reports/' + encodeURIComponent(reportId) + '/export';
-  const filename = 'CPR-review-' + reportId.slice(0, 8) + '.html';
+  const filename = 'CPR-复盘报告-' + reportId.slice(0, 8) + '.html';
   const current = useRef<AbortController | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
@@ -28,16 +28,16 @@ export default function ReportExport({ reportId }: { reportId: string }) {
     const timer = window.setTimeout(() => controller.abort(), 30000);
     try {
       const response = await fetch(url, { signal: controller.signal, cache: 'no-store' });
-      if (!response.ok) throw new ExportError('Export is unavailable. Try Export review again.');
+      if (!response.ok) throw new ExportError('暂时无法导出，请重试。');
       if (
         response.headers.get('Content-Type')?.split(';')[0] !== 'text/html' ||
         response.headers.get('X-CPR-Report-ID') !== reportId
       ) {
-        throw new ExportError('Could not verify this report. Try Export review again.');
+        throw new ExportError('无法核验该报告，请重新导出。');
       }
       const blob = await response.blob();
       if (!blob.size)
-        throw new ExportError('Export returned an empty report. Try Export review again.');
+        throw new ExportError('导出的报告为空，请重试。');
       if (current.current !== controller) return;
       const objectUrl = URL.createObjectURL(blob);
       const link = document.createElement('a');
@@ -52,7 +52,7 @@ export default function ReportExport({ reportId }: { reportId: string }) {
         setError(
           cause instanceof ExportError
             ? cause.message
-            : 'Export was interrupted. Check your connection and try Export review again.',
+            : '导出中断，请检查网络连接后重试。',
         );
     } finally {
       window.clearTimeout(timer);
@@ -72,7 +72,7 @@ export default function ReportExport({ reportId }: { reportId: string }) {
         aria-busy={loading}
         onClick={download}
       >
-        <Icon name="download" size={17} /> {loading ? 'Preparing export…' : 'Export review'}
+        <Icon name="download" size={17} /> {loading ? '正在生成报告…' : '导出报告'}
       </a>
       {error && <p role="alert">{error}</p>}
     </div>

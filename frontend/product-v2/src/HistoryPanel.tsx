@@ -1,3 +1,4 @@
+import { practiceName } from './zh';
 import { useEffect, useRef, useState } from 'react';
 import Icon from './Icon';
 
@@ -34,33 +35,33 @@ export type HistoryPage = {
   latest_recap?: { run_id: string; scope_label_ids: number[]; created_at: number } | null;
 };
 const titles: Record<string, string> = {
-  show_example: 'Reference comparison',
-  analyse: 'Video review',
-  explain: 'Finding explained',
-  summarise: 'Saved recap',
-  verify: 'Finding review',
-  manage_memory: 'Focus preferences',
+  show_example: '对照参考视频',
+  analyse: '视频复盘',
+  explain: '结果解读',
+  summarise: '已保存的摘要',
+  verify: '结果复核',
+  manage_memory: '关注项设置',
 };
-export const entryTitle = (entry: HistoryEntry) => titles[entry.intent || ''] || 'Review request';
-const statusLabel = (state: string | null) =>
+export const entryTitle = (entry: HistoryEntry) => titles[entry.intent || ''] || '复盘请求';
+export const statusLabel = (state: string | null) =>
   state === 'completed'
-    ? 'Saved'
+    ? '已保存'
     : state === 'partially_completed'
-      ? 'Partial review'
+      ? '部分检查'
       : state === 'waiting_user'
-        ? 'Needs your input'
+        ? '待确认'
         : state === 'cancelled'
-          ? 'Cancelled'
+          ? '已取消'
           : state === 'failed' || state === 'rejected'
-            ? 'Not completed'
+            ? '未完成'
             : state
-              ? 'In progress'
-              : 'Ready to review';
+              ? '进行中'
+              : '待复盘';
 const date = (value: number) =>
-  new Date(value * 1000).toLocaleDateString('en', { month: 'short', day: 'numeric' });
+  new Date(value * 1000).toLocaleDateString('zh-CN', { month: 'short', day: 'numeric' });
 async function get<T>(url: string): Promise<T> {
   const r = await fetch('/api' + url);
-  if (!r.ok) throw new Error('Could not load saved reviews. Please try again.');
+  if (!r.ok) throw new Error('加载复盘记录失败，请重试。');
   return (await r.json()) as T;
 }
 
@@ -89,7 +90,7 @@ export default function HistoryPanel({
   const [historyError, setHistoryError] = useState('');
   const [libraryReady, setLibraryReady] = useState(false);
   const matching = saved.filter((item) =>
-    item.name
+    (item.name + ' ' + practiceName(item.name))
       .normalize('NFKC')
       .toLocaleLowerCase()
       .includes(query.trim().normalize('NFKC').toLocaleLowerCase()),
@@ -151,12 +152,12 @@ export default function HistoryPanel({
     }
   }
   return (
-    <section className="session-library" aria-label="Saved practice sessions">
+    <section className="session-library" aria-label="已保存的练习">
       <div className="sidebar-section-heading">
-        <h2>Your practices</h2>
+        <h2>我的练习</h2>
         <button
           className="icon-button"
-          aria-label="Refresh saved practices"
+          aria-label="刷新练习列表"
           disabled={disabled || loading}
           onClick={() => setRevision((v) => v + 1)}
         >
@@ -165,10 +166,10 @@ export default function HistoryPanel({
       </div>
       {!!saved.length && (
         <label className="library-search">
-          <span className="sr-only">Search saved practices</span>
+          <span className="sr-only">搜索已保存的练习</span>
           <input
-            aria-label="Search saved practices"
-            placeholder="Search by video name…"
+            aria-label="搜索已保存的练习"
+            placeholder="按视频名称搜索…"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             type="search"
@@ -183,7 +184,7 @@ export default function HistoryPanel({
       {libraryReady && !error && !saved.length && (
         <div className="library-empty">
           <Icon name="clock" />
-          <p>Your saved practices will appear here.</p>
+          <p>保存的练习会显示在这里。</p>
         </div>
       )}
       <div className="session-list">
@@ -200,7 +201,7 @@ export default function HistoryPanel({
               <Icon name="play" size={15} />
             </span>
             <span className="session-copy">
-              <strong title={item.name}>{item.name}</strong>
+              <strong title={practiceName(item.name)}>{practiceName(item.name)}</strong>
               <small>
                 {date(item.last_active_at)} <i>·</i> {statusLabel(item.latest_status)}
               </small>
@@ -210,36 +211,35 @@ export default function HistoryPanel({
       </div>
       {!!saved.length && !matching.length && (
         <p className="library-no-match">
-          No practices match this name.{' '}
+          没有找到同名练习。{' '}
           <button className="sidebar-text-button" onClick={() => setQuery('')}>
-            Clear search
+            清空搜索
           </button>
         </p>
       )}
       {saved.length > 7 && !query.trim() && (
         <button className="sidebar-text-button" onClick={() => setShowAll((v) => !v)}>
-          {showAll ? 'Show fewer practices' : `View recent practices (${saved.length})`}
+          {showAll ? '收起练习列表' : `查看最近的练习（${saved.length}）`}
         </button>
       )}
       {saved.length >= 50 && (
-        <p className="sidebar-caption">Search covers your 50 most recent practices.</p>
+        <p className="sidebar-caption">仅搜索最近 50 次练习。</p>
       )}
       {workspace?.bundle_compatible === false && (
         <p className="inline-error">
-          This is an older review. Read its saved records, or add the video again to start a new
-          review.
+          这是一条早期记录。你可以查看已保存的内容，或重新添加视频开始复盘。
         </p>
       )}
       {sid && (
         <details className="session-history" key={sid}>
           <summary>
-            <Icon name="clock" size={15} /> Review history <Icon name="chevron" size={14} />
+            <Icon name="clock" size={15} /> 复盘历史 <Icon name="chevron" size={14} />
           </summary>
           {historyError && (
             <p className="inline-error" role="status">
               {historyError}{' '}
               <button className="quiet" onClick={() => setRevision((v) => v + 1)}>
-                Retry history
+                重新加载历史记录
               </button>
             </p>
           )}
@@ -256,20 +256,20 @@ export default function HistoryPanel({
                     {entry.target_label_ids.length
                       ? entry.target_label_ids
                           .slice(0, 2)
-                          .map((i) => names[i] || 'Selected category')
+                          .map((i) => names[i] || '所选类别')
                           .join(' · ')
                       : statusLabel(entry.status)}
                   </span>
                   <small>
                     {date(entry.created_at)} · {statusLabel(entry.status)}
-                    {runId === entry.run_id ? ' · Viewing' : ''}
+                    {runId === entry.run_id ? ' · 正在查看' : ''}
                   </small>
                 </button>
               </li>
             ))}
           </ol>
           {page?.items.length === 0 && (
-            <p className="sidebar-caption">No reviews for this practice yet.</p>
+            <p className="sidebar-caption">本次练习还没有复盘记录。</p>
           )}
           {page?.has_more && (
             <button
@@ -277,7 +277,7 @@ export default function HistoryPanel({
               disabled={disabled || loading}
               onClick={() => void older()}
             >
-              {loading ? 'Loading…' : 'Load older reviews'}
+              {loading ? '正在加载…' : '加载更早的记录'}
             </button>
           )}
         </details>

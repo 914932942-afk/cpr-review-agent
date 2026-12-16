@@ -15,9 +15,19 @@ from test_branches import configured
 WORKSPACE = ROOT / "workspaces/m2-quality-v1"
 
 
-def test_stable_module_profile_is_preserved(tmp_path):
+def test_stable_module_profile_is_preserved(tmp_path, baseline_profile):
     original = ROOT / "data/module-slots-v1/pipeline-manifest.json"
-    assert validate_pipeline(configured(tmp_path, branch_manifest=original)) == file_hash(original)
+    from cpr_agent.vision import VisionError
+
+    with pytest.raises(VisionError, match="PIPELINE_SOURCE_CHANGED"):
+        validate_pipeline(configured(tmp_path, branch_manifest=original))
+    assert validate_pipeline(configured(tmp_path, branch_manifest=baseline_profile)) == file_hash(
+        baseline_profile
+    )
+    assert (
+        json.loads(original.read_text())["module_slots"]
+        == json.loads(baseline_profile.read_text())["module_slots"]
+    )
     with pytest.raises(ValueError, match="MODULE_NOT_REGISTERED"):
         build_registry().spec("M2", "quality-gated-disagreement-v1")
 
@@ -37,7 +47,7 @@ def test_m2_profile_changes_only_m2_and_pins_sources():
 
 
 def test_public_pairing_and_selection_are_explicit_and_disjoint():
-    base = ROOT / "data/m2-quality-v1"
+    base = ROOT.parents[1] / "data/m2-quality-v1"
     audit = json.loads((base / "prepared/audit.json").read_text())
     assert len(audit["train_ids"]) == 32 and len(audit["validation_ids"]) == 6
     assert not set(audit["train_ids"]) & set(audit["validation_ids"])

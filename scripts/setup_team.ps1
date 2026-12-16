@@ -40,7 +40,7 @@ $taskML = (Resolve-Path -LiteralPath $MLPython).Path
 if ($LASTEXITCODE -ne 0) { throw 'ML runtime is not ready.' }
 $taskEnv = Join-Path $taskRoot '.env'
 if (-not (Test-Path -LiteralPath $taskEnv)) {
-    $taskLines = @('CPR_LLM_MODE=disabled', ('CPR_ML_PYTHON=' + $taskML.Replace('\','/')), 'DEEPSEEK_API_KEY=', 'DEEPSEEK_BASE_URL=https://api.deepseek.com', 'DEEPSEEK_MODEL=deepseek-flash')
+    $taskLines = @('CPR_LLM_MODE=deepseek', ('CPR_ML_PYTHON=' + $taskML.Replace('\','/')), 'DEEPSEEK_API_KEY=', 'DEEPSEEK_BASE_URL=https://api.deepseek.com', 'DEEPSEEK_MODEL=deepseek-flash')
     [IO.File]::WriteAllLines($taskEnv, $taskLines, (New-Object Text.UTF8Encoding($false)))
 } else {
     Write-Host '.env already exists and was preserved. Confirm CPR_ML_PYTHON points to your ML Python.'

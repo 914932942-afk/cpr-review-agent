@@ -12,9 +12,9 @@ type Notebook = {
 };
 type Draft = { base_revision: number; note: string; items: Item[] };
 const statusNames = {
-  to_review: 'Confirm later',
-  reviewed: 'Reviewed',
-  next_focus: 'Next practice',
+  to_review: '稍后确认',
+  reviewed: '已回看',
+  next_focus: '下次练习',
 };
 const draftKey = (sid: string) => `cpr.notebookDraft.${sid}`;
 function loadDraft(sid: string): Draft | null {
@@ -63,7 +63,7 @@ export default function NotebookPanel({
     setError('');
     fetch(`/api/sessions/${encodeURIComponent(sessionId)}/notebook`, { signal: ctrl.signal })
       .then(async (r) => {
-        if (!r.ok) throw Error('Your saved notes could not be loaded.');
+        if (!r.ok) throw Error('无法读取已保存的笔记。');
         return r.json() as Promise<Notebook>;
       })
       .then((v) => {
@@ -104,7 +104,7 @@ export default function NotebookPanel({
     storeDraft(sessionId, changed ? { base_revision: saved.revision, note, items } : null);
   }, [sessionId, saved, note, items, loading, conflict, changed]);
   function reloadSaved() {
-    if (!window.confirm('Discard the local draft and reload the saved notes?')) return;
+    if (!window.confirm('要放弃本地草稿并重新加载已保存的笔记吗？')) return;
     storeDraft(sessionId, null);
     // Block draft persistence in this same render before starting the reload effect.
     setSaved(null);
@@ -129,10 +129,10 @@ export default function NotebookPanel({
       if (r.status === 409) {
         setConflict(true);
         throw Error(
-          'These notes changed in another window. Your local draft is kept; reload the saved version before continuing.',
+          '其他窗口已修改笔记。本地草稿已保留，请先重新加载已保存的版本。',
         );
       }
-      if (!r.ok) throw Error('Notes could not be saved. Your draft is kept in this browser.');
+      if (!r.ok) throw Error('保存失败，草稿已保留在当前浏览器中。');
       const value = (await r.json()) as Notebook;
       pendingSave.current = null;
       setSaved(value);
@@ -149,20 +149,19 @@ export default function NotebookPanel({
   );
   const choice = available.includes(category) ? category : available[0] || '';
   return (
-    <section className="surface review-notebook" aria-label="Personal review notes">
+    <section className="surface review-notebook" aria-label="个人复盘笔记">
       <div className="notebook-heading">
         <Icon name="bookmark" size={20} />
         <div>
-          <span className="card-step">YOUR OWN REFLECTION</span>
-          <h2>Notes for next time</h2>
+          <span className="card-step">个人记录</span>
+          <h2>下次练习笔记</h2>
         </div>
       </div>
       <p>
-        Keep a personal checklist. Marking an item “Reviewed” records that you looked at it; it does
-        not confirm corrected technique.
+        可在清单中记录要关注的动作。“已回看”仅表示查看过该项，不代表动作已纠正。
       </p>
       {loading ? (
-        <p role="status">Loading your notes…</p>
+        <p role="status">正在加载笔记…</p>
       ) : (
         <>
           {error && (
@@ -170,17 +169,16 @@ export default function NotebookPanel({
               {error}
               {!saved && (
                 <button className="quiet" onClick={() => setRefresh((n) => n + 1)}>
-                  Retry loading notes
+                  重新加载笔记
                 </button>
               )}
             </p>
           )}
           {conflict && (
             <p className="workspace-message">
-              A local draft and a newer saved version are available. Copy any draft text you need,
-              then{' '}
+              本地草稿与最新保存的版本不同。请先复制需要保留的内容，再{' '}
               <button className="quiet" onClick={reloadSaved}>
-                Reload saved notes
+                重新加载已保存的笔记
               </button>
               .
             </p>
@@ -189,8 +187,8 @@ export default function NotebookPanel({
             <>
               {suggestedIds.length > 0 && (
                 <div className="assistant-note-suggestion" id="notebook-suggestion" tabIndex={-1}>
-                  <strong>Next-practice draft</strong>
-                  <p>{suggestedIds.map((id) => names[id] || `Category ${id}`).join(' · ')}</p>
+                  <strong>下次练习草稿</strong>
+                  <p>{suggestedIds.map((id) => names[id] || `类别 ${id}`).join(' · ')}</p>
                   <button
                     className="secondary"
                     disabled={saving || conflict}
@@ -209,16 +207,16 @@ export default function NotebookPanel({
                       onSuggestionUsed();
                     }}
                   >
-                    Add to my checklist
+                    加入我的清单
                   </button>
                   <button className="quiet" onClick={onSuggestionUsed}>
-                    Dismiss
+                    忽略
                   </button>
-                  <small>Review your checklist below, then choose Save notes.</small>
+                  <small>请核对下方清单，再点击“保存笔记”。</small>
                 </div>
               )}
               <label htmlFor="personal-review-note">
-                Personal note <span className="workspace-footnote">({note.length}/2000)</span>
+                个人笔记 <span className="workspace-footnote">（{note.length}/2000）</span>
               </label>
               <textarea
                 id="personal-review-note"
@@ -226,7 +224,7 @@ export default function NotebookPanel({
                 maxLength={2000}
                 disabled={saving}
                 readOnly={conflict}
-                placeholder="What would you like to revisit?"
+                placeholder="下次练习想重点回看什么？"
                 onChange={(e) => setNote(e.target.value)}
               />
               <ul className="notebook-checklist">
@@ -234,7 +232,7 @@ export default function NotebookPanel({
                   <li key={item.label_id}>
                     <span>{names[item.label_id]}</span>
                     <select
-                      aria-label={`Status for ${names[item.label_id]}`}
+                      aria-label={`状态：${names[item.label_id]}`}
                       disabled={saving || conflict}
                       value={item.status}
                       onChange={(e) =>
@@ -255,7 +253,7 @@ export default function NotebookPanel({
                     </select>
                     <button
                       className="icon-button"
-                      aria-label={`Remove ${names[item.label_id]} from checklist`}
+                      aria-label={`移除${names[item.label_id]}（从清单中）`}
                       disabled={saving || conflict}
                       onClick={() =>
                         setItems((old) => old.filter((i) => i.label_id !== item.label_id))
@@ -269,7 +267,7 @@ export default function NotebookPanel({
               {!!available.length && (
                 <div className="notebook-add">
                   <select
-                    aria-label="Checklist category"
+                    aria-label="清单类别"
                     value={choice}
                     disabled={saving || conflict}
                     onChange={(e) => setCategory(e.target.value)}
@@ -287,32 +285,30 @@ export default function NotebookPanel({
                       setItems((old) => [...old, { label_id: Number(choice), status: 'to_review' }])
                     }
                   >
-                    <Icon name="plus" size={14} /> Add item
+                    <Icon name="plus" size={14} /> 添加项目
                   </button>
                 </div>
               )}
               <div className="notebook-save">
                 <span role="status">
                   {saving
-                    ? 'Saving…'
+                    ? '正在保存…'
                     : changed
-                      ? 'Unsaved draft · kept in this browser'
+                      ? '草稿未提交，已保存在本机浏览器中'
                       : saved.revision
-                        ? 'Saved for this practice'
-                        : 'No saved notes yet'}
+                        ? '已保存到本次练习'
+                        : '暂无笔记'}
                 </span>
                 <button
                   className="secondary"
                   disabled={!changed || saving || conflict}
                   onClick={() => void save()}
                 >
-                  <Icon name="check" size={15} /> Save notes
+                  <Icon name="check" size={15} /> 保存笔记
                 </button>
               </div>
               <p className="workspace-footnote">
-                Save “Next practice” items to make them available when you add another video. You
-                decide whether to use them. Personal note text is not sent to the assistant or used
-                as training data.
+                保存标为“下次练习”的项目后，添加新视频时可选择沿用。个人笔记不会发送给助手，也不会用于模型训练。
               </p>
             </>
           )}

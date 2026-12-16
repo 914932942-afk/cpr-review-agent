@@ -224,10 +224,12 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         media_dir = settings.data_dir / "media"
         media_dir.mkdir(exist_ok=True)
         target = media_dir / (asset_id + extension)
-        part = target.with_suffix(extension + ".part")
+        # Media reads require a committed asset row. Keep the new file private until then.
+        unpublished = False
         total, checksum, head = 0, hashlib.sha256(), b""
         try:
-            with part.open("wb") as out:
+            with target.open("xb") as out:
+                unpublished = True
                 while chunk := await file.read(1024 * 1024):
                     total += len(chunk)
                     if total > settings.max_upload_bytes:
@@ -243,8 +245,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 )
             inspection = None
             if settings.upload_preflight and settings.vision_mode == "real":
-                inspection = await asyncio.to_thread(upload_inspector.inspect, part)
-            part.replace(target)
+                inspection = await asyncio.to_thread(upload_inspector.inspect, target)
             asset = {
                 "id": asset_id,
                 "name": (file.filename or "video")[:180],
@@ -256,10 +257,15 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 "validation_level": "decoded_before_session" if inspection else "storage_and_magic_only",
                 **({"inspection": inspection} if inspection else {}),
             }
-            return runtime().store.put("asset", asset)
+            saved = runtime().store.put("asset", asset)
+            unpublished = False
+            return saved
         finally:
-            await file.close()
-            part.unlink(missing_ok=True)
+            try:
+                if unpublished:
+                    target.unlink(missing_ok=True)
+            finally:
+                await file.close()
 
     @app.get("/api/assets/{asset_id}")
     def get_asset(asset_id: str):

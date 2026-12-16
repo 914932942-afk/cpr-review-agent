@@ -92,3 +92,57 @@ def test_unavailable_probe_never_accepts_the_file(client, monkeypatch, kind):
     monkeypatch.setattr("cpr_agent.upload_validation.subprocess.run", run)
     assert upload(client).status_code == 503
     assert client.app.state.runtime.store.list_objects("asset") == []
+
+
+def test_windows_upload_publishes_only_after_preflight(client, monkeypatch):
+    from pathlib import Path
+
+    store = client.app.state.runtime.store
+    original = Path.replace
+
+    def reject_media_rename(source, destination):
+        if source.name.endswith(".mp4.part"):
+            raise PermissionError("Windows denied the media rename")
+        return original(source, destination)
+
+    def inspect(command, **kwargs):
+        assert Path(command[-1]).read_bytes()[4:8] == b"ftyp"
+        assert not store.list_objects("asset")
+        return reply({"status": "passed", "metadata": {
+            "decoded_frames": 100, "fps": 25, "dimensions_hw": [720, 1280]
+        }})
+
+    monkeypatch.setattr(Path, "replace", reject_media_rename)
+    monkeypatch.setattr("cpr_agent.upload_validation.subprocess.run", inspect)
+    response = upload(client)
+    assert response.status_code == 201
+    asset = response.json()
+    media = client.get(f"/api/assets/{asset['id']}/media")
+    assert media.status_code == 200
+    assert hashlib.sha256(media.content).hexdigest() == asset["sha256"]
+
+
+def test_rejected_database_write_removes_unpublished_media(client, monkeypatch):
+    runtime = client.app.state.runtime
+    monkeypatch.setattr("cpr_agent.upload_validation.UploadInspector.inspect", lambda self, path: {})
+
+    def reject(kind, obj):
+        assert (runtime.settings.data_dir / obj["storage_rel"]).is_file()
+        raise RuntimeError("simulated asset commit failure")
+
+    monkeypatch.setattr(runtime.store, "put", reject)
+    with pytest.raises(RuntimeError, match="asset commit failure"):
+        upload(client)
+    assert not runtime.store.list_objects("asset")
+    assert not list((runtime.settings.data_dir / "media").iterdir())
+
+
+def test_path_collision_preserves_previous_file(client, monkeypatch):
+    folder = client.app.state.runtime.settings.data_dir / "media"
+    folder.mkdir(exist_ok=True)
+    existing = folder / "collision.mp4"
+    existing.write_bytes(b"existing video")
+    monkeypatch.setattr("cpr_agent.api.uid", lambda: "collision")
+    with pytest.raises(FileExistsError):
+        upload(client)
+    assert existing.read_bytes() == b"existing video"

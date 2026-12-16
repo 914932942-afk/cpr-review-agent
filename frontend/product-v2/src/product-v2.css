@@ -809,3 +809,14 @@
     max-width: 100%;
   }
 }
+
+/* Keep Chinese captions and action labels legible in compact layouts. */
+:lang(zh-CN) :is(h1,h2,h3,.eyebrow,.field-label,.button,button) {
+  letter-spacing: normal;
+  word-break: normal;
+  text-wrap: pretty;
+}
+:lang(zh-CN) :is(.finding-card p,.assistant-answer p,.workspace-footnote,.privacy-note) { line-height: 1.7; }
+:lang(zh-CN) :is(.coverage-donut,.summary-stat) { line-height: 1.35; }
+:lang(zh-CN) .summary-stat span {min-width:0;}
+:lang(zh-CN) .technical-nodes { overflow-wrap:anywhere; }

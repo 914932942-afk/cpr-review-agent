@@ -2,11 +2,11 @@ import { useEffect, useState } from 'react';
 import Icon from './Icon';
 type StageTool = { request: { tool_id: string }; status: string; duration_ms: number | null };
 const names: Record<string, string> = {
-  'pose.extract': 'Reading your video',
-  'skeleton.predict': 'Reviewing movement',
-  'rgb.predict': 'Looking at visual details',
-  'fusion.predict': 'Preparing your findings',
-  'video.analyze': 'Reviewing your practice',
+  'pose.extract': '正在读取视频',
+  'skeleton.predict': '正在分析动作',
+  'rgb.predict': '正在检查画面细节',
+  'fusion.predict': '正在整理分析结果',
+  'video.analyze': '正在分析本次练习',
 };
 export default function AnalysisProgress({
   status,
@@ -33,7 +33,7 @@ export default function AnalysisProgress({
   return (
     <section
       className={`analysis-progress ${stopped ? 'stopped' : ''}`}
-      aria-label="Analysis progress"
+      aria-label="分析进度"
       role="status"
       aria-live="polite"
     >
@@ -43,41 +43,40 @@ export default function AnalysisProgress({
       <div>
         <strong>
           {status === 'cancelled'
-            ? 'Review cancelled'
+            ? '已取消复盘'
             : stopped
-              ? 'This review could not be completed'
+              ? '本次复盘未完成'
               : reused
-                ? 'Your saved analysis is ready'
+                ? '已载入保存的分析结果'
                 : finishing
-                  ? 'Checking evidence and saving your review'
-                  : names[active?.request.tool_id || ''] || 'Preparing your video review'}
+                  ? '正在核对依据并保存复盘记录'
+                  : names[active?.request.tool_id || ''] || '正在准备分析视频'}
         </strong>
         <p>
           {stopped
-            ? 'Your saved reviews are still available.'
+            ? '你仍可查看已保存的复盘记录。'
             : reused
-              ? 'Your video did not need to be analysed again.'
-              : 'This may take a few minutes. The submitted task is saved in Your practices.'}
+              ? '本次直接使用已保存的结果，无需重新分析视频。'
+              : '分析可能需要几分钟。任务已保存在“我的练习”中。'}
         </p>
         {!!startedAt && !reused && (
           <div className="progress-time">
-            Elapsed {Math.floor(seconds / 60)}m {String(seconds % 60).padStart(2, '0')}s ·{' '}
-            {tools.filter((t) => t.status === 'succeeded').length} stages completed
+            已用时 {Math.floor(seconds / 60)}分 {String(seconds % 60).padStart(2, '0')}秒 ·{' '}
+            {tools.filter((t) => t.status === 'succeeded').length} 个步骤已完成
           </div>
         )}
         {seconds >= 120 && !stopped && !reused && (
           <p className="progress-help">
-            The review is still active. Closing or refreshing this page does not cancel it; reopen
-            this practice to check progress.
+            分析仍在进行，关闭或刷新页面不会取消任务。重新打开本次练习即可查看进度。
           </p>
         )}
         {!stopped && !reused && (
-          <div className="progress-segments" aria-label="Video review stages">
+          <div className="progress-segments" aria-label="视频分析步骤">
             {toolIds.map((id) => (
               <span
                 key={id}
                 className={tools.find((t) => t.request.tool_id === id)?.status || 'waiting'}
-                title={names[id] || 'Review stage'}
+                title={names[id] || '分析步骤'}
               />
             ))}
           </div>

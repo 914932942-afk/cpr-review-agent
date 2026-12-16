@@ -1,3 +1,4 @@
+import { zh, localLabels, moduleName, practiceName } from './zh';
 import { useEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import AnalysisProgress from './AnalysisProgress';
@@ -356,7 +357,7 @@ export default function App() {
         .catch(() => {
           if (!disposed)
             setContinuityError(
-              'Earlier practice details are unavailable. You can still review this video.',
+              '暂时无法读取以往练习，仍可复盘当前视频。',
             );
         });
     }
@@ -463,7 +464,7 @@ export default function App() {
         if (disposed) return;
         if (next.session_id !== currentSession.current) {
           setError(
-            'This saved request belongs to a different practice. Choose the correct review from Your practices.',
+            '这条请求属于其他练习，请在“我的练习”中打开对应记录。',
           );
           setRun(null);
           setEvents([]);
@@ -495,7 +496,7 @@ export default function App() {
         if (disposed) return;
         if (e instanceof ApiError && (e.status === 404 || e.status === 410)) {
           setError(
-            'This saved request is no longer available. Choose a practice from your history.',
+            '找不到这条请求，请从历史记录中选择练习。',
           );
           setRunId(null);
           return;
@@ -525,11 +526,11 @@ export default function App() {
       try {
         const h = await api<{ status: string }>('/health');
         if (disposed || started !== generation) return;
-        if (h.status !== 'ok') throw Error('Service unavailable');
+        if (h.status !== 'ok') throw Error('服务暂不可用');
         if (!ready || force) {
           const value = await api<Capabilities>('/capabilities');
           if (disposed || started !== generation) return;
-          setCaps(value);
+          setCaps({ ...value, label_names: localLabels(value.label_names || {}) });
           if (
             !capsReady.current &&
             value.mode === 'experimental' &&
@@ -615,12 +616,12 @@ export default function App() {
     body: Record<string, unknown>,
     submissionWorkspace: Workspace | null = workspace,
   ) {
-    if (!submissionWorkspace) throw new Error('Open a practice before submitting a request.');
+    if (!submissionWorkspace) throw new Error('请先打开一次练习。');
     return withSubmissionLock(async () => {
       const existing = queuedWriteRef.current || readPendingReview();
       if (existing) {
         rememberWrite(existing);
-        throw new Error('Recover the unconfirmed request before submitting another.');
+        throw new Error('请先恢复上次未确认的请求，再提交新请求。');
       }
       const operation: PendingReview = {
         version: 1,
@@ -660,7 +661,7 @@ export default function App() {
         setTools([]);
         setRunId(value.run_id);
         setPollRevision((v) => v + 1);
-        setLastMessage('Recovered review request');
+        setLastMessage('已恢复上次复盘请求');
         if (typeof operation.body.message === 'string' && operation.body.message) {
           store(`cpr.messageDraft.${operation.workspace.session_id}`, null);
           if (workspace?.session_id === operation.workspace.session_id) setText('');
@@ -705,10 +706,10 @@ export default function App() {
   }
   async function send(goal?: Goal, message = '', reference?: { scope: string; source: string }) {
     if (real && !workspace?.asset_id)
-      throw new Error('Upload a training video or open a saved review first.');
+      throw new Error('请先上传练习视频或打开已保存的复盘记录。');
     const ws: Workspace = workspace || (await demo());
     if (ws.bundle_compatible === false)
-      throw new Error('Create a new session for the current model bundle.');
+      throw new Error('模型版本已更新，请新建练习。');
     const value = await submitReview(
       `/sessions/${ws.session_id}/turns`,
       {
@@ -750,7 +751,7 @@ export default function App() {
     setTools([]);
   }
   async function continueForm() {
-    if (!run?.wait?.interrupt_id) throw new Error('Waiting for checkpoint registration');
+    if (!run?.wait?.interrupt_id) throw new Error('正在等待保存进度');
     await submitReview(`/runs/${run.id}/resume`, {
       kind: 'user_answer',
       wait_id: run.wait.wait_id,
@@ -913,7 +914,7 @@ export default function App() {
     });
     void Promise.all(players.map((p) => p.play())).catch(() =>
       setError(
-        'Use the Play controls on each clip if your browser prevents simultaneous playback.',
+        '如果浏览器不允许同时播放，请分别点击两个视频的播放按钮。',
       ),
     );
   }
@@ -947,10 +948,10 @@ export default function App() {
   })();
   const focusDescription =
     targets.length === caps?.candidate_labels.length
-      ? 'All categories'
+      ? '全部类别'
       : targets.length === 1
-        ? caps?.label_names[targets[0]] || 'One category'
-        : `${targets.length} categories`;
+        ? caps?.label_names[targets[0]] || '单个类别'
+        : `${targets.length}个类别`;
   function openReview(saved: Workspace, id: string | null) {
     if (workspace?.session_id === saved.session_id && runId === id) {
       setSidebarOpen(false);
@@ -1018,7 +1019,7 @@ export default function App() {
       setFocusOpen(false);
       setSidebarOpen(false);
     } catch (cause) {
-      setUploadIssue(cause instanceof Error ? cause.message : 'We could not add this video.');
+      setUploadIssue(cause instanceof Error ? cause.message : '无法添加视频，请重试。');
       throw cause;
     } finally {
       setUploading(false);
@@ -1030,14 +1031,14 @@ export default function App() {
     setLastMessage(
       message ||
         (goal?.intent === 'summarise'
-          ? 'Make a recap of this review.'
+          ? '请总结本次复盘。'
           : goal?.intent === 'show_example'
-            ? 'Show research references for my selected focus.'
+            ? '请查找所选类别的参考视频。'
             : goal?.intent === 'explain'
-              ? 'Help me understand the selected findings.'
+              ? '请解释所选的分析结果。'
               : goal?.intent === 'manage_memory'
-                ? 'Update my saved focus.'
-                : 'Review this practice video.'),
+                ? '请更新我保存的关注项。'
+                : '请分析本次练习视频。'),
     );
     await send(goal, message);
     if (message) setText('');
@@ -1053,7 +1054,7 @@ export default function App() {
     setFocusOpen(false);
   }
   async function retryFailedReview() {
-    if (!activeRun || !workspace?.asset_id) throw new Error('Choose a practice before retrying.');
+    if (!activeRun || !workspace?.asset_id) throw new Error('请先选择要重试的练习。');
     const targetIds = activeRun.review_context?.target_label_ids?.length
       ? activeRun.review_context.target_label_ids
       : caps?.candidate_labels || targets;
@@ -1065,7 +1066,7 @@ export default function App() {
         allow_partial: allowPartial,
         analysis_budget_seconds: reviewBudget,
       },
-      'Retry the saved video review after a temporary processing failure.',
+      '请重新分析上次未完成的练习视频。',
     );
   }
   function focusPicker() {
@@ -1090,7 +1091,7 @@ export default function App() {
     });
     void player
       .play()
-      .catch(() => setError('Select the Play button on your video to start playback.'));
+      .catch(() => setError('点击视频上的播放按钮即可回看。'));
   }
 
   function continuityPanel() {
@@ -1119,25 +1120,25 @@ export default function App() {
     !hasFindings;
   const reply =
     activeRun?.status === 'waiting_user' ? (
-      <div className="confirmation-card" role="region" aria-label="Confirm your review">
-        <span className="eyebrow">A QUICK CHECK</span>
-        <h3>What would you like to review?</h3>
+      <div className="confirmation-card" role="region" aria-label="确认复盘内容">
+        <span className="eyebrow">提交前确认</span>
+        <h3>这次想复盘什么？</h3>
         <p>
           {activeRun.wait?.scope_confirmation_required
-            ? 'More than one finding could match. Choose the categories you mean below.'
+            ? '有多个可能相关的类别，请在下方选择你想了解的内容。'
             : activeRun.wait?.context_code === 'CONTEXT_SOURCE_AMBIGUOUS'
-              ? 'This conversation belongs to the video shown above. Confirm it, or open another practice from your history.'
-              : 'Choose a task and confirm the practice you want to use.'}
+              ? '当前对话对应上方的视频。请确认使用该视频，或从历史记录中打开其他练习。'
+              : '请选择任务，并确认要使用的练习。'}
         </p>
         <label className="field-label" htmlFor="intent">
-          I would like to
+          我想
         </label>
         <select id="intent" value={intent} onChange={(e) => setIntent(e.target.value)}>
-          <option value="analyse">Review the video</option>
-          <option value="explain">Understand saved findings</option>
-          <option value="summarise">Create a recap</option>
+          <option value="analyse">分析练习视频</option>
+          <option value="explain">了解已保存的结果</option>
+          <option value="summarise">生成复盘摘要</option>
           {!!caps?.reference_tools?.length && (
-            <option value="show_example">Find research references</option>
+            <option value="show_example">查找参考视频</option>
           )}
         </select>
         {focusPicker()}
@@ -1149,10 +1150,10 @@ export default function App() {
               onChange={(e) => setSourceConfirmed(e.target.checked)}
             />
             <span>
-              Use <strong>{activeRun.wait.bound_video_name || 'the current practice'}</strong>
+              使用 <strong>{practiceName(activeRun.wait.bound_video_name || "") || '当前练习'}</strong>
               {activeRun.wait.bound_source_report_id
-                ? ' and its saved review.'
-                : ' for this review.'}
+                ? '及其已保存的复盘结果。'
+                : '进行本次复盘。'}
             </span>
           </label>
         )}
@@ -1170,7 +1171,7 @@ export default function App() {
           }
           onClick={() => void perform(continueForm)}
         >
-          Continue review <Icon name="arrow" size={16} />
+          确认并继续 <Icon name="arrow" size={16} />
         </button>
         <button
           className="quiet full-width"
@@ -1181,7 +1182,7 @@ export default function App() {
             })
           }
         >
-          Cancel request
+          取消请求
         </button>
       </div>
     ) : busy ? (
@@ -1193,8 +1194,8 @@ export default function App() {
         </span>
         <p>
           {tools.length
-            ? 'Your video is being reviewed. I’ll help you explore the findings when it’s ready.'
-            : 'Preparing your review…'}
+            ? '正在分析视频。完成后，你可以在这里查看结果或继续提问。'
+            : '正在准备复盘…'}
         </p>
       </div>
     ) : activeRun?.reference_requested &&
@@ -1214,39 +1215,38 @@ export default function App() {
     ) : activeRun?.status === 'cancelled' ? (
       <div className="assistant-note">
         <Icon name="info" />
-        <p>This request was cancelled. Your saved reviews are still available.</p>
+        <p>请求已取消，仍可查看已保存的复盘记录。</p>
       </div>
     ) : failed ? (
       <div className="assistant-note">
         <Icon name="info" />
         <p>
-          This request couldn't be completed. You can reopen a saved review or add another video.
+          请求未完成。你可以重新打开已保存的记录，或添加其他视频。
         </p>
       </div>
     ) : activeRun?.response?.memory_receipts?.length ? (
       <div className="assistant-answer">
         <div className="answer-author">
           <Icon name="bookmark" size={16} />
-          <strong>Focus updated</strong>
+          <strong>已更新关注项</strong>
         </div>
         <p>
-          Your explicit preference has been updated. Changing a saved focus does not change the
-          findings in an existing report.
+          新的关注项已保存，已有报告中的结果保持不变。
         </p>
       </div>
     ) : activeRun?.response ? (
       <div className="assistant-note">
         <Icon name="info" />
-        <p>There are no saved findings for this request yet. Start a video review to continue.</p>
+        <p>当前请求还没有分析结果。请先开始复盘。</p>
       </div>
     ) : null;
 
-  let pageTitle = 'Start your practice review.';
+  let pageTitle = '开始练习复盘';
   if (workspace) {
-    if (failed) pageTitle = 'Review interrupted';
-    else if (activeRun?.status === 'waiting_user') pageTitle = 'Confirm your review request';
-    else if (busy) pageTitle = 'Review in progress';
-    else pageTitle = hasFindings ? 'Practice findings' : 'Your practice video';
+    if (failed) pageTitle = '复盘中断';
+    else if (activeRun?.status === 'waiting_user') pageTitle = '请确认复盘请求';
+    else if (busy) pageTitle = '正在复盘';
+    else pageTitle = hasFindings ? '练习复盘结果' : '练习视频';
   }
 
   return (
@@ -1254,19 +1254,19 @@ export default function App() {
       {sidebarOpen && (
         <button
           className="sidebar-scrim"
-          aria-label="Close sessions"
+          aria-label="收起练习列表"
           onClick={() => setSidebarOpen(false)}
         />
       )}
       <aside
         ref={sidebarElement}
         className={`app-sidebar ${sidebarOpen ? 'is-open' : ''}`}
-        aria-label="Practice navigation"
+        aria-label="练习导航"
         inert={mobileNav && !sidebarOpen}
       >
         <button
           className="icon-button mobile-sidebar-close"
-          aria-label="Close sessions"
+          aria-label="收起练习列表"
           onClick={() => setSidebarOpen(false)}
         >
           <Icon name="close" />
@@ -1275,7 +1275,7 @@ export default function App() {
           className="brand"
           onClick={home}
           disabled={pending || busy || !!queuedWrite}
-          aria-label="CPR Review home"
+          aria-label="CPR 复盘首页"
         >
           <span className="brand-mark">
             <svg viewBox="0 0 32 32" aria-hidden="true">
@@ -1290,7 +1290,7 @@ export default function App() {
             </svg>
           </span>
           <span>
-            CPR<span className="brand-subtitle">practice review</span>
+            CPR<span className="brand-subtitle">练习复盘</span>
           </span>
         </button>
         <button
@@ -1298,7 +1298,7 @@ export default function App() {
           disabled={pending || busy || !!queuedWrite || !caps || !health}
           onClick={() => fileInput.current?.click()}
         >
-          <Icon name="plus" size={18} /> New practice
+          <Icon name="plus" size={18} /> 新建练习
         </button>
         <HistoryPanel
           workspace={workspace}
@@ -1310,17 +1310,17 @@ export default function App() {
         />
         <div className="sidebar-bottom">
           <div className="practice-space">
-            <span className="space-avatar">P</span>
+            <span className="space-avatar">练</span>
             <div>
-              <strong>Your practice space</strong>
-              <small>One review at a time.</small>
+              <strong>个人练习空间</strong>
+              <small>每次专注一段练习</small>
             </div>
           </div>
           <button
             className="sidebar-text-button technical-trigger"
             onClick={() => supportDialog.current?.showModal()}
           >
-            <Icon name="settings" size={15} /> Technical details
+            <Icon name="settings" size={15} /> 技术详情
           </button>
         </div>
       </aside>
@@ -1329,21 +1329,21 @@ export default function App() {
           <div>
             <button
               className="icon-button mobile-menu"
-              aria-label="Open sessions"
+              aria-label="打开练习列表"
               aria-expanded={sidebarOpen}
               onClick={() => setSidebarOpen((v) => !v)}
             >
               <Icon name="menu" />
             </button>
-            <span className="header-section">My practice</span>
+            <span className="header-section">我的练习</span>
             <Icon name="chevron" size={13} />
-            <span>{workspace ? 'Review' : 'Get started'}</span>
+            <span>{workspace ? '复盘' : '开始使用'}</span>
           </div>
           <span
             className={`service-status ${health ? 'online' : connectionIssue ? 'offline' : ''}`}
           >
             <i />
-            {health ? 'Connected' : connectionIssue ? 'Reconnecting' : 'Connecting…'}
+            {health ? '已连接' : connectionIssue ? '正在重连' : '正在连接…'}
           </span>
         </header>
         <main className="product-main">
@@ -1351,21 +1351,20 @@ export default function App() {
             <section
               className="connection-notice warning"
               role="status"
-              aria-label="Connection recovery"
+              aria-label="恢复连接"
             >
               <Icon name="info" size={20} />
               <div>
                 <strong>
-                  {connectionIssue ? 'Connection interrupted' : 'Live updates paused'}
+                  {connectionIssue ? '连接已中断' : '已暂停实时更新'}
                 </strong>
                 <p>
-                  Your review may still be running. Keep this practice open; reconnecting does not
-                  start another analysis.
-                  {lastReadAt ? ` Last update: ${new Date(lastReadAt).toLocaleTimeString()}.` : ''}
+                  复盘可能仍在进行，请保持此页面打开。重新连接不会重复分析。
+                  {lastReadAt ? `上次更新于${new Date(lastReadAt).toLocaleTimeString('zh-CN')}。` : ''}
                 </p>
               </div>
               <button className="secondary" onClick={() => checkConnection.current()}>
-                Check connection
+                检查连接
               </button>
             </section>
           )}
@@ -1373,15 +1372,13 @@ export default function App() {
             <section
               className="request-recovery"
               role="status"
-              aria-label="Unconfirmed review request"
+              aria-label="待确认的复盘请求"
             >
               <Icon name="refresh" size={20} />
               <div>
-                <strong>Check your submitted request</strong>
+                <strong>核对已提交的请求</strong>
                 <p>
-                  The response was not confirmed for {queuedWrite.workspace.name}. Recover it using
-                  the same request ID before sending another. This checks the original submission
-                  instead of creating a duplicate.
+                  尚未收到以下练习的提交回执： {practiceName(queuedWrite.workspace.name)}。请先恢复原请求，系统会使用原编号查询进度，避免重复提交。
                 </p>
               </div>
               <button
@@ -1389,25 +1386,24 @@ export default function App() {
                 disabled={pending || !health}
                 onClick={() => void perform(recoverReview)}
               >
-                Recover submitted request
+                恢复已提交的请求
               </button>
             </section>
           )}
           {storageNotice && (
             <p className="storage-notice" role="status">
-              Browser storage is unavailable. Keep this tab open until requests are confirmed.
-              Server-saved reviews remain in Your practices.
+              浏览器暂时无法保存本地数据。请保持页面打开，直到收到回执。服务器上的记录仍可在“我的练习”中查看。
             </p>
           )}
 
           <div className="page-heading">
             <div>
-              <span className="eyebrow">CPR practice review</span>
+              <span className="eyebrow">CPR 练习复盘</span>
               <h1>{pageTitle}</h1>
               <p>
                 {workspace
-                  ? workspace.name
-                  : 'Choose a CPR training clip to review your technique.'}
+                  ? practiceName(workspace.name)
+                  : '选择一段 CPR 练习视频，回看动作并查看分析结果。'}
               </p>
             </div>
             {hasFindings && displayedReportId && (
@@ -1420,13 +1416,13 @@ export default function App() {
               <span>{error}</span>
               {uploadIssue && uploadIssue === error && !assistantOpen && (
                 <button className="quiet" onClick={revealAssistant}>
-                  Upload help
+                  上传帮助
                 </button>
               )}
               <button
                 className="icon-button"
                 onClick={() => setError('')}
-                aria-label="Dismiss error"
+                aria-label="关闭错误提示"
               >
                 <Icon name="close" size={16} />
               </button>
@@ -1434,22 +1430,22 @@ export default function App() {
           )}
           {!real && caps && (
             <p className="training-notice">
-              Preview workspace: CPR video analysis is not connected in this environment.
+              预览模式下尚未连接 CPR 视频分析服务。
             </p>
           )}
-          <nav className="practice-shortcuts" aria-label="Review sections">
+          <nav className="practice-shortcuts" aria-label="复盘导航">
             {hasFindings && (
               <a href="#review-evidence">
-                <Icon name="book" size={16} /> Inspect evidence
+                <Icon name="book" size={16} /> 查看分析依据
               </a>
             )}
             {workspace ? (
               <a href="#practice-video">
-                <Icon name="play" size={16} /> Review video
+                <Icon name="play" size={16} /> 回看视频
               </a>
             ) : (
               <a href="/demo">
-                <Icon name="play" size={16} /> Explore demo cases
+                <Icon name="play" size={16} /> 浏览演示案例
               </a>
             )}
             <a
@@ -1459,7 +1455,7 @@ export default function App() {
                 revealAssistant();
               }}
             >
-              <Icon name="chat" size={16} /> Assistant
+              <Icon name="chat" size={16} /> 复盘助手
             </a>
           </nav>
           <div className={`review-layout ${assistantOpen ? '' : 'assistant-folded'}`}>
@@ -1471,13 +1467,13 @@ export default function App() {
                 aria-expanded={false}
                 onClick={revealAssistant}
               >
-                <Icon name="chat" size={18} /> Open review assistant
+                <Icon name="chat" size={18} /> 打开复盘助手
               </button>
             )}
             <div className="practice-column" id="practice-review">
               {hasFindings && displayResponse && (
-                <section className="surface findings-overview" aria-label="Findings overview">
-                  <h2>{busy ? 'Last saved findings' : 'Review at a glance'}</h2>
+                <section className="surface findings-overview" aria-label="结果概览">
+                  <h2>{busy ? '上次保存的结果' : '复盘概览'}</h2>
                   <ResultSummary
                     key={displayedReportId}
                     claims={displayResponse.classification_claims}
@@ -1491,17 +1487,17 @@ export default function App() {
                 className="surface video-card"
                 tabIndex={-1}
                 id="practice-video"
-                aria-label="Practice video"
+                aria-label="练习视频"
               >
                 {workspace && (
                   <div className="card-heading">
-                    <h2>Practice recording</h2>
+                    <h2>练习录像</h2>
                     <button
                       className="quiet replace-video"
                       disabled={pending || busy || !!queuedWrite}
                       onClick={() => fileInput.current?.click()}
                     >
-                      <Icon name="upload" size={15} /> Change video
+                      <Icon name="upload" size={15} /> 更换视频
                     </button>
                   </div>
                 )}
@@ -1513,7 +1509,7 @@ export default function App() {
                           {comparing && (
                             <div className="comparison-pane-heading">
                               <span>
-                                <Icon name="play" size={14} /> Your practice
+                                <Icon name="play" size={14} /> 我的练习
                               </span>
                             </div>
                           )}
@@ -1524,7 +1520,7 @@ export default function App() {
                               controls
                               preload="metadata"
                               src={`/api/assets/${workspace.asset_id}/media`}
-                              aria-label="Practice video player"
+                              aria-label="练习视频播放器"
                               onError={() => setMediaError(true)}
                               onLoadedMetadata={() => setMediaError(false)}
                             />
@@ -1532,10 +1528,9 @@ export default function App() {
                           {mediaError && (
                             <div className="media-unavailable" role="status">
                               <Icon name="info" />
-                              <strong>This video could not be played.</strong>
+                              <strong>视频播放失败。</strong>
                               <p>
-                                Saved review records are kept separately. Retry the player, or
-                                choose the original video again as a new practice.
+                                已保存的复盘记录不受影响。请重试播放，或使用原视频新建练习。
                               </p>
                               <button
                                 className="secondary"
@@ -1544,13 +1539,13 @@ export default function App() {
                                   setMediaRevision((v) => v + 1);
                                 }}
                               >
-                                Retry video playback
+                                重新播放
                               </button>
                             </div>
                           )}
                           {comparing && (
                             <p className="reference-label">
-                              Your saved findings stay attached to this video.
+                              已保存的结果仍与此视频关联。
                             </p>
                           )}
                         </div>
@@ -1584,7 +1579,7 @@ export default function App() {
                             if (pending || busy || !!queuedWrite || !caps || !health) return;
                             const files = e.dataTransfer.files;
                             if (files.length !== 1) {
-                              setError('Please add one video at a time.');
+                              setError('每次只能添加一个视频。');
                               return;
                             }
                             void perform(() => addFile(files[0]));
@@ -1593,8 +1588,8 @@ export default function App() {
                           <span className="upload-symbol">
                             <Icon name="upload" size={29} />
                           </span>
-                          <h3>{uploading ? 'Adding your practice…' : 'Add your practice video'}</h3>
-                          <p>Drag a clip here or choose a file.</p>
+                          <h3>{uploading ? '正在添加练习…' : '添加练习视频'}</h3>
+                          <p>将视频拖到这里，或选择本地文件。</p>
                           <button
                             className="primary"
                             disabled={pending || busy || !!queuedWrite || !caps || !health}
@@ -1603,29 +1598,28 @@ export default function App() {
                             <Icon name="plus" size={17} />
                             {uploading
                               ? caps?.upload_preflight
-                                ? 'Uploading & checking…'
-                                : 'Adding video…'
-                              : 'Choose video'}
+                                ? '正在上传并检查…'
+                                : '正在添加视频…'
+                              : '选择视频'}
                           </button>
                         </div>
                         <div className="upload-guidance">
-                          <h3>Clip requirements</h3>
+                          <h3>视频要求</h3>
                           <ul>
-                            <li>MP4, MOV or WebM · up to 50 MiB</li>
-                            <li>One camera · up to 3840 × 2160 pixels</li>
-                            <li>8–900 frames · up to 45 seconds</li>
+                            <li>MP4、MOV 或 WebM · 最大 50 MiB</li>
+                            <li>单机位 · 分辨率最高 3840 × 2160</li>
+                            <li>8 至 900 帧 · 最长 45 秒</li>
                           </ul>
                           <p className="clip-limits">
-                            At 30 fps, choose up to 30 seconds. At 60 fps, choose up to 15 seconds.
+                            每秒 30 帧的视频最长 30 秒，每秒 60 帧的视频最长 15 秒。
                           </p>
                           <p className="privacy-note" role="note">
-                            <Icon name="lock" size={14} /> Your video stays in this review
-                            workspace.{' '}
+                            <Icon name="lock" size={14} /> 视频仅保存在当前复盘工作区。{' '}
                             {caps
                               ? llmEnabled
-                                ? 'DeepSeek can process your review questions and selected result details.'
-                                : 'Offline review makes no external AI calls.'
-                              : 'Checking assistant mode…'}
+                                ? 'DeepSeek 可处理你的提问及选定的分析结果。'
+                                : '离线模式不会调用外部 AI 服务。'
+                              : '正在检查助手模式…'}
                           </p>
                         </div>
                       </div>
@@ -1635,7 +1629,7 @@ export default function App() {
                       type="file"
                       accept=".mp4,.mov,.webm"
                       hidden
-                      aria-label="Upload practice video"
+                      aria-label="上传练习视频"
                       onChange={(e) => {
                         const file = e.target.files?.[0];
                         if (file) void perform(() => addFile(file));
@@ -1646,32 +1640,32 @@ export default function App() {
                       <div
                         className="upload-progress-note"
                         role="status"
-                        aria-label="Video upload progress"
+                        aria-label="视频上传进度"
                       >
                         <Icon name="upload" size={16} />
                         <strong>
                           {uploadProgress.phase === 'checking'
-                            ? 'Checking video compatibility…'
-                            : `Uploading video · ${uploadProgress.percent}%`}
+                            ? '正在检查视频兼容性…'
+                            : `正在上传视频 · ${uploadProgress.percent}%`}
                         </strong>
                         <progress max={100} value={uploadProgress.percent} />
-                        <span>No analysis starts until you choose Start review.</span>
+                        <span>点击“开始复盘”后才会分析视频。</span>
                       </div>
                     )}
                     <div className="video-caption">
                       <span>
                         <Icon name="play" size={14} />
                         {displayResponse?.prediction
-                          ? `${(displayResponse.prediction.decoded_frames / displayResponse.prediction.reported_fps).toFixed(0)} s · Whole clip`
-                          : 'One complete practice clip'}
+                          ? `${(displayResponse.prediction.decoded_frames / displayResponse.prediction.reported_fps).toFixed(0)} 秒 · 整段视频`
+                          : '一段完整练习'}
                       </span>
-                      <span>Single camera</span>
+                      <span>单机位</span>
                     </div>
                     {fileCheck && fileCheck.asset_id === workspace?.asset_id && (
                       <p className="file-check-status" role="status">
-                        File check passed · {fileCheck.decoded_frames} frames ·{' '}
-                        {fileCheck.duration_seconds.toFixed(1)} s · {fileCheck.dimensions_hw[1]} ×{' '}
-                        {fileCheck.dimensions_hw[0]}. File compatibility only.
+                        文件检查通过 · {fileCheck.decoded_frames} 帧 ·{' '}
+                        {fileCheck.duration_seconds.toFixed(1)} 秒 · {fileCheck.dimensions_hw[1]} ×{' '}
+                        {fileCheck.dimensions_hw[0]}（仅检查文件兼容性）
                       </p>
                     )}
                   </div>
@@ -1690,7 +1684,7 @@ export default function App() {
                           )
                         }
                       >
-                        <Icon name="book" size={15} /> Find a reference clip
+                        <Icon name="book" size={15} /> 查找参考视频
                       </button>
                     )}
                     <div className="video-controls">
@@ -1701,7 +1695,7 @@ export default function App() {
                         onClick={() => setFocusOpen((v) => !v)}
                       >
                         <Icon name="settings" size={16} />
-                        <span>Focus: {focusDescription}</span>
+                        <span>关注范围： {focusDescription}</span>
                         <Icon name="chevron" size={14} />
                       </button>
                       <button
@@ -1721,26 +1715,26 @@ export default function App() {
                         }
                       >
                         {busy
-                          ? 'Review in progress'
+                          ? '正在复盘'
                           : hasFindings
-                            ? 'Show selected focus'
-                            : 'Start review'}
+                            ? '查看所选结果'
+                            : '开始复盘'}
                         <Icon name="arrow" size={17} />
                       </button>
                     </div>
                     <details className="review-options">
-                      <summary>Review options</summary>
+                      <summary>复盘选项</summary>
                       <div className="review-options-body">
-                        <label htmlFor="review-time-limit">Time limit</label>
+                        <label htmlFor="review-time-limit">时间上限</label>
                         <select
                           id="review-time-limit"
                           value={reviewBudget}
                           disabled={!workspace || pending || busy || !!queuedWrite}
                           onChange={(e) => setReviewBudget(Number(e.target.value))}
                         >
-                          <option value={900}>15 minutes · complete check preferred</option>
-                          <option value={300}>5 minutes</option>
-                          <option value={180}>3 minutes</option>
+                          <option value={900}>15 分钟 · 优先完整检查</option>
+                          <option value={300}>5 分钟</option>
+                          <option value={180}>3 分钟</option>
                         </select>
                         <label className="partial-consent">
                           <input
@@ -1749,12 +1743,10 @@ export default function App() {
                             disabled={!workspace || pending || busy || !!queuedWrite}
                             onChange={(e) => setAllowPartial(e.target.checked)}
                           />
-                          <span>Allow a partial review if the complete check cannot fit.</span>
+                          <span>时间不足时，允许只检查部分类别。</span>
                         </label>
                         <p>
-                          Unchecked categories will be listed clearly. You can expand a saved
-                          partial review later. Time estimates are conservative; completion is not
-                          guaranteed.
+                          未检查的类别会单独列出，稍后可继续补查。系统会保守估算耗时，实际完成时间可能有变化。
                         </p>
                       </div>
                     </details>
@@ -1765,11 +1757,11 @@ export default function App() {
                           <span>
                             <Icon name="bookmark" size={15} />
                             {preferences.length
-                              ? 'Saved focus: ' +
+                              ? '已保存的关注项：' +
                                 preferences[0].label_ids
-                                  .map((i) => caps?.label_names[i] || 'Category')
-                                  .join(', ')
-                              : 'Save a focus to use in a later practice.'}
+                                  .map((i) => caps?.label_names[i] || '类别')
+                                  .join('、')
+                              : '保存关注项，下次练习时可以直接使用。'}
                           </span>
                           <div>
                             {!!preferences.length && (
@@ -1785,7 +1777,7 @@ export default function App() {
                                     )
                                   }
                                 >
-                                  Use saved focus
+                                  使用已保存的关注项
                                 </button>
                                 <button
                                   className="quiet"
@@ -1799,7 +1791,7 @@ export default function App() {
                                     )
                                   }
                                 >
-                                  Forget focus
+                                  清除关注项
                                 </button>
                               </>
                             )}
@@ -1819,7 +1811,7 @@ export default function App() {
                                 )
                               }
                             >
-                              Save focus
+                              保存关注项
                             </button>
                           </div>
                         </div>
@@ -1827,13 +1819,10 @@ export default function App() {
                     )}
                     <details className="video-requirements">
                       <summary>
-                        <Icon name="info" size={13} /> Tips for a useful review
+                        <Icon name="info" size={13} /> 录制与复盘建议
                       </summary>
                       <p>
-                        Use one complete, fixed-camera CPR training clip: 8–900 frames, up to 45
-                        seconds, no larger than 3840 × 2160 pixels. Keep the person and practice
-                        area visible. The review covers the whole clip; it does not mark exact error
-                        times.
+                        请上传固定机位拍摄的完整 CPR 练习视频，确保人物和练习区域清晰可见。视频应为 8 至 900 帧，时长不超过 45 秒，分辨率不超过 3840 × 2160。系统只分析整段视频，无法标出错误发生的具体时间。
                       </p>
                     </details>
                   </div>
@@ -1844,7 +1833,7 @@ export default function App() {
                 <div className="continuity-unavailable" role="status">
                   {continuityError}{' '}
                   <button className="quiet" onClick={() => setContinuityRefresh((v) => v + 1)}>
-                    Try again
+                    重试
                   </button>
                 </div>
               )}
@@ -1862,15 +1851,15 @@ export default function App() {
                   <span className="failure-symbol">
                     <Icon name="info" size={25} />
                   </span>
-                  <h2>We couldn't complete this review.</h2>
+                  <h2>本次复盘未完成。</h2>
                   <p>
                     {activeRun?.error_code === 'M4_BUDGET_INSUFFICIENT'
-                      ? 'The selected checks could not fit the time limit. Increase the limit, or allow a partial review in Review options. Your video is still available.'
+                      ? '所选检查超出时间预算。请在“复盘选项”中延长时间或允许部分检查。视频仍已保留。'
                       : canRetryFailedReview
-                        ? 'A temporary processing step failed. Your video is unchanged, and you can run the same review again.'
+                        ? '处理过程中出现临时故障。视频已保留，可以重新分析。'
                         : activeRun?.error_code?.startsWith('CONTEXT_')
-                          ? 'The saved source is no longer available for this request. Reopen another saved review or add the video again.'
-                          : 'The video or its analysis could not be processed. Try another complete practice clip, or reopen a saved review.'}
+                          ? '本次请求关联的记录已不可用。请打开其他记录或重新添加视频。'
+                          : '无法处理视频或分析结果。请选择其他完整练习视频，或打开已保存的记录。'}
                   </p>
                   {activeRun?.error_code === 'M4_BUDGET_INSUFFICIENT' && (
                     <button
@@ -1889,7 +1878,7 @@ export default function App() {
                         )
                       }
                     >
-                      Retry with more time
+                      延长时间并重试
                     </button>
                   )}
                   {canRetryFailedReview && (
@@ -1898,7 +1887,7 @@ export default function App() {
                       disabled={pending || busy || !!queuedWrite}
                       onClick={() => void perform(retryFailedReview)}
                     >
-                      Run this review again
+                      重新分析
                     </button>
                   )}
                   {sourceMatches && savedReport?.run_id && (
@@ -1907,7 +1896,7 @@ export default function App() {
                       disabled={pending}
                       onClick={() => workspace && openReview(workspace, savedReport.run_id)}
                     >
-                      Open previous saved review
+                      打开上次复盘记录
                     </button>
                   )}
                   <button
@@ -1915,7 +1904,7 @@ export default function App() {
                     onClick={() => fileInput.current?.click()}
                     disabled={pending || busy || !!queuedWrite}
                   >
-                    <Icon name="upload" size={15} /> Choose another video
+                    <Icon name="upload" size={15} /> 选择其他视频
                   </button>
                 </section>
               ) : hasFindings && displayResponse ? (
@@ -1923,40 +1912,38 @@ export default function App() {
                   className="surface findings-card"
                   tabIndex={-1}
                   id="review-evidence"
-                  aria-label="Practice findings"
+                  aria-label="练习复盘结果"
                 >
                   <div className="card-heading">
                     <div>
-                      <h2>Finding evidence</h2>
+                      <h2>分析依据</h2>
                     </div>
-                    <span className="pill neutral">Saved review</span>
+                    <span className="pill neutral">已保存复盘</span>
                   </div>
                   {displayResponse.visual_processing && (
                     <p className="visual-evidence-status" role="status">
-                      Visual evidence checked · {displayResponse.visual_processing.sampled_frames}{' '}
-                      sampled frames. Findings apply to the whole clip.
+                      已核对画面 · 共抽取 {displayResponse.visual_processing.sampled_frames}{' '}
+                      帧，结果针对整段视频。
                     </p>
                   )}
                   {displayResponse.scheduling?.partial_scope_authorised && (
                     <div className="partial-result-note" role="status">
                       <strong>
-                        Partial review ·{' '}
+                        部分检查 ·{' '}
                         {
                           Object.values(displayResponse.target_states).filter(
                             (s) => s !== 'not_evaluated',
                           ).length
                         }{' '}
-                        of {Object.keys(displayResponse.target_states).length} requested categories
-                        checked
+                        / {Object.keys(displayResponse.target_states).length} 项已检查
                       </strong>
                       <p>
-                        You allowed a partial review because the complete route could not fit the
-                        planning budget. Not checked:{' '}
+                        受时间预算限制，本次按你的设置只检查了部分类别。未检查：{' '}
                         {Object.entries(displayResponse.target_states)
                           .filter(([, s]) => s === 'not_evaluated')
                           .map(([k]) => caps?.label_names[Number(k)] || k)
-                          .join(', ')}
-                        . These are not negative findings.
+                          .join('、')}
+                        。未检查的类别不能视为未发现异常。
                       </p>
                     </div>
                   )}
@@ -1964,13 +1951,11 @@ export default function App() {
                     <div
                       className="scope-route-note"
                       role="region"
-                      aria-label="Scope of this analysis"
+                      aria-label="本次分析范围"
                     >
-                      <strong>Focused body review</strong>
+                      <strong>姿态专项复盘</strong>
                       <p>
-                        Checked: single hand, bent arms, standing and slow-frequency categories.
-                        RGB-based checks and other categories were not run. This does not establish
-                        correct CPR.
+                        已检查单手按压、手臂弯曲、站姿和按压频率偏慢。其余类别及依赖 RGB 画面的检查未执行，无法据此确认 CPR 动作正确。
                       </p>
                       <button
                         className="quiet"
@@ -1985,14 +1970,13 @@ export default function App() {
                           )
                         }
                       >
-                        Expand to all categories <Icon name="arrow" size={14} />
+                        扩展至全部类别 <Icon name="arrow" size={14} />
                       </button>
                     </div>
                   )}
                   {Object.values(displayResponse.target_states).includes('not_evaluated') && (
                     <p className="scope-not-checked" role="status">
-                      Some selected categories have not been analysed. Expand the review to check
-                      them; they are not negative findings.
+                      部分类别尚未分析，不能视为未发现异常。你可以扩大复盘范围继续检查。
                     </p>
                   )}
                   <EvidencePanel
@@ -2018,8 +2002,8 @@ export default function App() {
                       <Icon name="bookmark" />
                     </span>
                     <div>
-                      <strong>Save a recap for your next practice.</strong>
-                      <p>Make a recap of the categories shown here.</p>
+                      <strong>保存一份摘要，方便下次练习前回顾。</strong>
+                      <p>摘要将包含当前显示的类别和待确认项。</p>
                     </div>
                     <button
                       className="secondary"
@@ -2036,7 +2020,7 @@ export default function App() {
                         )
                       }
                     >
-                      Make a recap <Icon name="arrow" size={15} />
+                      生成摘要 <Icon name="arrow" size={15} />
                     </button>
                   </div>
                   {caps?.review_workspace_tools && displayedReportId && (
@@ -2064,8 +2048,7 @@ export default function App() {
                 />
               )}
               <p className="training-note">
-                <Icon name="info" size={14} /> For training reflection only. Model findings are
-                suggestions to review, not proof of correct CPR.
+                <Icon name="info" size={14} /> 仅供训练复盘。模型提示不能证明 CPR 动作正确。
               </p>
             </div>
             <aside
@@ -2077,23 +2060,23 @@ export default function App() {
               }}
               id="review-assistant"
               className={`surface assistant-panel ${assistantDocked ? 'assistant-docked' : ''}`}
-              aria-label="Practice review assistant"
+              aria-label="练习复盘助手"
             >
               <div className="assistant-heading">
                 <span className="assistant-icon">
                   <Icon name="spark" size={21} />
                 </span>
                 <div>
-                  <h2>Your review assistant</h2>
+                  <h2>复盘助手</h2>
                   <p>
                     {llmEnabled
-                      ? 'Ask, reflect, and keep a recap.'
-                      : 'A guided way through your review.'}
+                      ? '提问、回看动作并保存摘要'
+                      : '分步了解本次复盘'}
                   </p>
                 </div>
                 <button
                   className="icon-button"
-                  aria-label="Collapse review assistant"
+                  aria-label="收起复盘助手"
                   aria-expanded={true}
                   aria-controls="review-assistant"
                   onClick={hideAssistant}
@@ -2102,26 +2085,26 @@ export default function App() {
                 </button>
                 <span
                   className="assistant-online"
-                  title={llmEnabled ? 'AI-assisted review available' : 'Guided review available'}
+                  title={llmEnabled ? 'AI 辅助复盘已开启' : '引导式复盘可用'}
                 />
               </div>
               {(!workspace || uploadIssue) && (
                 <div className="assistant-upload-help">
                   <strong>
-                    {uploadIssue ? 'Help with the last upload' : 'Add a video to begin'}
+                    {uploadIssue ? '解决上次上传问题' : '请先添加视频'}
                   </strong>
                   <p>
                     {uploadIssue && error === uploadIssue
-                      ? 'The upload message explains which file check failed. You can select another file here.'
+                      ? '上传提示中列出了未通过的检查项，你可以在这里重新选择文件。'
                       : uploadIssue ||
-                        'Choose a single-camera MP4, MOV or WebM, up to 50 MiB and 45 seconds (8–900 frames).'}
+                        '请选择单机位 MP4、MOV 或 WebM 视频，文件不超过 50 MiB，时长不超过 45 秒，共 8 至 900 帧。'}
                   </p>
                   <button
                     className="quiet"
                     disabled={pending || busy || !!queuedWrite || !caps || !health}
                     onClick={() => fileInput.current?.click()}
                   >
-                    {uploadIssue ? 'Select a replacement file' : 'Select a practice file'}
+                    {uploadIssue ? '重新选择视频' : '选择练习视频'}
                   </button>
                 </div>
               )}
@@ -2167,7 +2150,7 @@ export default function App() {
                       );
                     }}
                   >
-                    <Icon name="bookmark" size={14} /> Draft a practice note
+                    <Icon name="bookmark" size={14} /> 起草练习笔记
                   </button>
                 )}
                 {!!caps?.reference_tools?.length && (
@@ -2189,7 +2172,7 @@ export default function App() {
                       )
                     }
                   >
-                    <Icon name="book" size={14} /> Compare references
+                    <Icon name="book" size={14} /> 对照参考视频
                   </button>
                 )}
 
@@ -2205,7 +2188,7 @@ export default function App() {
                     )
                   }
                 >
-                  <Icon name="chat" size={14} /> Explain my focus
+                  <Icon name="chat" size={14} /> 解释所选结果
                 </button>
                 <button
                   disabled={!canFollowUp}
@@ -2220,12 +2203,12 @@ export default function App() {
                     )
                   }
                 >
-                  <Icon name="bookmark" size={14} /> Make a recap
+                  <Icon name="bookmark" size={14} /> 生成摘要
                 </button>
               </div>
               <form
                 className="message-composer"
-                aria-label="Ask the review assistant"
+                aria-label="向复盘助手提问"
                 onSubmit={(e) => {
                   e.preventDefault();
                   if (
@@ -2240,14 +2223,14 @@ export default function App() {
                 }}
               >
                 <label className="sr-only" htmlFor="request-text">
-                  Your question
+                  你的问题
                 </label>
                 <textarea
                   id="request-text"
                   value={text}
                   onChange={(e) => setText(e.target.value)}
                   placeholder={
-                    workspace ? 'Ask about this practice…' : 'Add a video to start a conversation…'
+                    workspace ? '想了解这次练习的哪些细节？' : '添加视频后即可提问…'
                   }
                   maxLength={2000}
                   disabled={pending || busy || !!queuedWrite || !canReview}
@@ -2260,17 +2243,17 @@ export default function App() {
                   }}
                 />
                 <div className="composer-bottom">
-                  <span>{llmEnabled ? 'About this practice' : 'Guided review'}</span>
+                  <span>{llmEnabled ? '当前练习' : '引导式复盘'}</span>
                   {!!text && (
                     <span className="draft-status">
-                      {storageNotice ? 'Keep this tab open' : 'Draft kept in this browser'} ·{' '}
+                      {storageNotice ? '请保持此页面打开' : '草稿已保存在本机浏览器中'} ·{' '}
                       {text.length}/2000
                     </span>
                   )}
                   <button
                     className="send-message"
                     type="submit"
-                    aria-label="Send message"
+                    aria-label="发送消息"
                     disabled={
                       pending ||
                       busy ||
@@ -2286,8 +2269,8 @@ export default function App() {
               </form>
               <p className="composer-note">
                 {llmEnabled
-                  ? 'Your video is not sent to the language model.'
-                  : 'Send a request, then confirm your task in a form.'}
+                  ? '视频不会发送给大语言模型。'
+                  : '发送后，请在表单中确认任务。'}
               </p>
               {busy && activeRun?.status !== 'waiting_user' && (
                 <button
@@ -2300,69 +2283,69 @@ export default function App() {
                     })
                   }
                 >
-                  {activeRun?.cancel_requested ? 'Cancelling…' : 'Cancel request'}
+                  {activeRun?.cancel_requested ? '正在取消…' : '取消请求'}
                 </button>
               )}
             </aside>
           </div>
           <footer className="product-footer">
             <span>
-              CPR Review <i>·</i> Reflect on your practice.
+              CPR 练习复盘 <i>·</i> 回顾这次练习
             </span>
-            <span>Your reviews stay in this workspace.</span>
+            <span>复盘记录仅保存在本工作区。</span>
           </footer>
         </main>
       </div>
-      <dialog ref={supportDialog} className="support-dialog" aria-label="Technical details">
+      <dialog ref={supportDialog} className="support-dialog" aria-label="技术详情">
         <div className="dialog-heading">
           <div>
-            <span className="eyebrow">READ-ONLY SERVICE INFORMATION</span>
-            <h2>Technical details</h2>
+            <span className="eyebrow">服务信息 · 只读</span>
+            <h2>技术详情</h2>
           </div>
           <button
             className="icon-button"
-            aria-label="Close technical details"
+            aria-label="关闭技术详情"
             onClick={() => supportDialog.current?.close()}
           >
             <Icon name="close" />
           </button>
         </div>
         <p className="muted">
-          For troubleshooting and project review. These details do not add to the model’s findings.
+          仅供排查故障和查看项目运行情况，不会改变分析结果。
         </p>
         <dl className="support-facts">
           <div>
-            <dt>Language model</dt>
+            <dt>大语言模型</dt>
             <dd>
               {caps?.llm.mode === 'deepseek'
-                ? `${caps.llm.model || 'DeepSeek'} · ${caps.llm.connection_verified ? 'Connection verified' : 'Not verified in this process'}`
-                : 'Disabled · guided forms and saved-evidence templates'}
+                ? `${caps.llm.model || 'DeepSeek'} · ${caps.llm.connection_verified ? '连接已验证' : '本次启动后尚未验证连接'}`
+                : '已关闭 · 使用引导表单和已保存的分析依据'}
             </dd>
           </div>
           <div>
-            <dt>Trace</dt>
-            <dd>{activeRun?.trace_id || 'No active request'}</dd>
+            <dt>追踪编号</dt>
+            <dd>{activeRun?.trace_id || '当前没有请求'}</dd>
           </div>
           <div>
-            <dt>Stopping reason</dt>
-            <dd>{activeRun?.error_code || 'None'}</dd>
+            <dt>停止原因</dt>
+            <dd>{activeRun?.error_code || '无'}</dd>
           </div>
         </dl>
         <details>
-          <summary>State machine and execution</summary>
+          <summary>状态机与执行记录</summary>
           <ol className="technical-nodes">
             {nodeList.map(([id, name]) => (
               <li key={id}>
                 <code>{id}</code>
-                <span>{name}</span>
+                <span>{zh(name)}</span>
                 <small>
-                  {seen.has(id) ? 'Visited' : 'Not visited'}
-                  {busy && current === id ? ' · Current' : ''}
+                  {seen.has(id) ? '已执行' : '未执行'}
+                  {busy && current === id ? ' · 当前步骤' : ''}
                 </small>
               </li>
             ))}
           </ol>
-          <pre>
+          <details><summary>原始运行数据（JSON）</summary><pre>
             {JSON.stringify(
               {
                 tools,
@@ -2374,22 +2357,20 @@ export default function App() {
               null,
               2,
             )}
-          </pre>
+          </pre></details>
         </details>
         <details>
-          <summary>Algorithm modules</summary>
+          <summary>算法模块</summary>
           {['M1', 'M2', 'M3', 'M4', 'M5'].map((id) => (
             <p key={id}>
               <strong>{id}</strong> ·{' '}
-              {caps?.module_status?.[id] ||
-                caps?.module_slots?.[id]?.implementation_id ||
-                'Not connected'}
-              {caps?.module_slots?.[id]?.kind === 'baseline' ? ' · Member improvement pending' : ''}
+              {moduleName(id, caps?.module_status?.[id], caps?.module_slots?.[id]?.implementation_id)}
+              {caps?.module_slots?.[id]?.kind === 'baseline' ? ' · 待更新' : ''}
             </p>
           ))}
         </details>
         <a href="/docs" target="_blank" rel="noreferrer">
-          API documentation ↗
+          API 文档 ↗
         </a>
         {!real && caps && (
           <button
@@ -2401,7 +2382,7 @@ export default function App() {
               })
             }
           >
-            Load workflow fixture
+            加载流程测试样例
           </button>
         )}
       </dialog>

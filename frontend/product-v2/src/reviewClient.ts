@@ -11,38 +11,38 @@ export class ApiError extends Error {
 
 export function friendlyError(code: string | undefined, status: number): string {
   const messages: Record<string, string> = {
-    VIDEO_TOO_SHORT: 'This video is too short. Choose a complete clip with at least 8 frames.',
+    VIDEO_TOO_SHORT: '视频太短，请选择至少 8 帧的完整练习视频。',
     VIDEO_TOO_LONG:
-      'This video exceeds 900 frames or 45 seconds. Choose a shorter complete practice clip.',
-    VIDEO_NOT_DECODABLE: 'This video could not be decoded. Export a playable MP4, MOV or WebM.',
+      '视频超过 900 帧或 45 秒，请选择较短的完整练习片段。',
+    VIDEO_NOT_DECODABLE: '视频无法解码，请导出可播放的 MP4、MOV 或 WebM 文件。',
     VIDEO_DIMENSIONS_UNSUPPORTED:
-      'Use a fixed resolution no larger than 4K, with each side at least 128 pixels.',
+      '请使用不超过 4K 的固定分辨率，宽和高均不得小于 128 像素。',
     VIDEO_DIMENSIONS_CHANGED:
-      'The frame dimensions change during this video. Export it at a fixed resolution.',
+      '视频分辨率发生变化，请按固定分辨率重新导出。',
     VIDEO_DECODE_INCOMPLETE:
-      'The full video could not be decoded. Export a complete copy and try again.',
-    UPLOAD_CHECK_BUSY: 'Another upload is being checked. Wait a moment and try again.',
-    UPLOAD_CHECK_TIMEOUT: 'Video checking timed out. Try a shorter clip.',
+      '视频无法完整解码，请重新导出完整视频后重试。',
+    UPLOAD_CHECK_BUSY: '正在检查另一个视频，请稍后重试。',
+    UPLOAD_CHECK_TIMEOUT: '视频检查超时，请尝试更短的片段。',
     UPLOAD_CHECK_UNAVAILABLE:
-      'Video checking is temporarily unavailable. Your current practice is unchanged.',
+      '视频检查暂不可用，当前练习不受影响。',
     CONTEXT_CONFIRMATION_CHANGED:
-      'This confirmation is out of date. Reopen the request and confirm its source again.',
+      '此确认已过期，请重新打开请求并确认来源。',
     NOTEBOOK_CHANGED:
-      'Your notes changed in another window. Reload the saved version before saving.',
+      '笔记已在其他窗口修改，请先加载最新版本再保存。',
     STALE_WAIT:
-      'This confirmation has already changed. Reopen the request from your practice history.',
+      '确认信息已更新，请从练习历史中重新打开请求。',
   };
   if (code && messages[code]) return messages[code];
   if (code?.startsWith('CONTEXT_'))
-    return 'The source could not be confirmed. Reopen the saved review and try again.';
-  if (status === 415) return 'Choose a playable MP4, MOV or WebM file.';
-  if (status === 413) return 'This video is too large. Choose a clip no larger than 50 MiB.';
+    return '无法确认来源，请重新打开复盘记录后重试。';
+  if (status === 415) return '请选择可播放的 MP4、MOV 或 WebM 视频。';
+  if (status === 413) return '文件过大，请选择不超过 50 MiB 的视频。';
   if (status === 409)
-    return 'Another request or version change prevents this action. Reopen the practice and try again.';
+    return '其他请求或版本更新影响了本次操作，请重新打开练习后重试。';
   if (status === 404 || status === 410)
-    return 'This saved source is unavailable. Your other saved practices are still accessible.';
-  if (status === 429) return 'The service is busy. Wait a moment before trying again.';
-  return 'The service could not complete this request. Please try again when connected.';
+    return '该记录的来源不可用，其他练习仍可查看。';
+  if (status === 429) return '服务繁忙，请稍后重试。';
+  return '暂时无法完成请求，请在连接恢复后重试。';
 }
 
 export async function api<T>(
@@ -68,7 +68,7 @@ export async function api<T>(
       value = await response.json();
     } catch {
       throw new ApiError(
-        'The service response could not be read. Reconnect to check your request.',
+        '无法读取服务响应，请重新连接并查看请求状态。',
         response.status,
         'INVALID_RESPONSE',
         true,
@@ -84,7 +84,7 @@ export async function api<T>(
   } catch (error) {
     if (error instanceof ApiError) throw error;
     throw new ApiError(
-      'Connection interrupted. Your request may still be running; reconnect before submitting again.',
+      '连接中断，请求可能仍在执行。请恢复连接后再提交。',
       0,
       'CONNECTION_INTERRUPTED',
       true,
@@ -159,7 +159,7 @@ export async function withSubmissionLock<T>(action: () => Promise<T>): Promise<T
     async (lock) => {
       if (!lock)
         throw new Error(
-          'Another window is submitting a request. Wait for its response before continuing.',
+          '另一个窗口正在提交请求，请等待处理结果。',
         );
       return action();
     },
@@ -188,11 +188,11 @@ export function readPendingReview(): PendingReview | null {
 export type UploadState = { phase: 'uploading' | 'checking'; percent: number };
 export function uploadVideo<T>(file: File, onProgress: (value: UploadState) => void): Promise<T> {
   if (!file.size)
-    return Promise.reject(new Error('This file is empty. Choose a complete practice video.'));
+    return Promise.reject(new Error('文件为空，请选择完整的练习视频。'));
   if (file.size > 50 * 1024 * 1024)
-    return Promise.reject(new Error('Choose a video no larger than 50 MiB.'));
+    return Promise.reject(new Error('请选择不超过 50 MiB 的视频。'));
   if (!/\.(mp4|mov|webm)$/i.test(file.name))
-    return Promise.reject(new Error('Choose an MP4, MOV or WebM video.'));
+    return Promise.reject(new Error('请选择 MP4、MOV 或 WebM 视频。'));
   return new Promise((resolve, reject) => {
     const xhr = new XMLHttpRequest();
     xhr.open('POST', '/api/assets');
@@ -211,7 +211,7 @@ export function uploadVideo<T>(file: File, onProgress: (value: UploadState) => v
         value = JSON.parse(xhr.responseText);
       } catch {
         reject(
-          new Error('The upload response could not be read. Your existing practice is unchanged.'),
+          new Error('无法读取上传结果，原有练习不受影响。'),
         );
         return;
       }
@@ -228,12 +228,12 @@ export function uploadVideo<T>(file: File, onProgress: (value: UploadState) => v
     xhr.onerror = () =>
       reject(
         new Error(
-          'The video upload lost its connection. Reconnect before choosing the file again.',
+          '上传时连接中断，请恢复连接后重新选择视频。',
         ),
       );
     xhr.ontimeout = () =>
       reject(
-        new Error('Uploading and checking took too long. Reconnect or choose a shorter clip.'),
+        new Error('上传和检查超时，请重新连接或选择较短的视频。'),
       );
     const data = new FormData();
     data.append('file', file);

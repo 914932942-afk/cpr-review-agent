@@ -57,38 +57,38 @@ export default function ReviewConversation({
     : [];
   const scopeDescription = current?.target_label_ids.length
     ? current.target_label_ids.length === Object.keys(names).length
-      ? `all ${current.target_label_ids.length} categories`
+      ? `全部 ${current.target_label_ids.length} 个类别`
       : current.target_label_ids.length > 2
-        ? `${current.target_label_ids.length} selected categories`
-        : current.target_label_ids.map((id) => names[id] || 'Selected category').join(', ')
+        ? `${current.target_label_ids.length} 个所选类别`
+        : current.target_label_ids.map((id) => names[id] || '所选类别').join('、')
     : '';
   const question =
     current?.message ||
     (current
-      ? `${entryTitle(current)}${scopeDescription ? ': ' + scopeDescription : ''}`
+      ? `${entryTitle(current)}${scopeDescription ? '：' + scopeDescription : ''}`
       : pendingMessage);
   return (
     <>
       <div className="conversation-toolbar">
         <span>
-          <span className="small-dot" /> This practice
+          <span className="small-dot" /> 本次练习
         </span>
         {history?.latest_recap && history.latest_recap.run_id !== runId && (
           <button disabled={disabled} onClick={() => onOpen(history.latest_recap!.run_id)}>
-            <Icon name="bookmark" size={13} /> Latest recap
+            <Icon name="bookmark" size={13} /> 最新摘要
           </button>
         )}
       </div>
       <div
         ref={scroll}
         className="conversation-scroll"
-        aria-label="Review conversation"
+        aria-label="复盘对话"
         aria-live="polite"
       >
         {!!older.length && (
           <details className="earlier-conversation" key={runId}>
             <summary>
-              <Icon name="clock" size={13} /> Earlier in this practice{' '}
+              <Icon name="clock" size={13} /> 本次练习的早期对话{' '}
               <Icon name="chevron" size={12} />
             </summary>
             {older.map((entry) => (
@@ -104,11 +104,11 @@ export default function ReviewConversation({
                     {entry.status === 'completed'
                       ? entryTitle(entry)
                       : entry.status === 'partially_completed'
-                        ? 'Partial review saved'
+                        ? '已保存部分复盘结果'
                         : entry.status === 'cancelled'
-                          ? 'Request cancelled'
-                          : 'Review record'}
-                    <small>Open saved conversation</small>
+                          ? '已取消请求'
+                          : '复盘记录'}
+                    <small>打开已保存的对话</small>
                   </span>
                   <Icon name="chevron" size={13} />
                 </button>
@@ -122,21 +122,21 @@ export default function ReviewConversation({
             <span className="welcome-mark">
               <Icon name="spark" size={25} />
             </span>
-            <h3>A clearer view of your practice.</h3>
+            <h3>一起回看这次练习</h3>
             <p>
               {sessionId
-                ? 'Start a review, then ask about a finding or make a recap for your next practice.'
-                : 'Add a practice video to get started. I can help you understand the findings and keep a useful recap.'}
+                ? '开始复盘后，你可以针对某项结果提问，或生成摘要留到下次练习前回顾。'
+                : '请先添加一段练习视频。我可以帮你理解结果，并整理复盘摘要。'}
             </p>
             <div className="welcome-example">
               <Icon name="chat" size={15} />
-              <span>“What should I look at in this finding?”</span>
+              <span>“这项提示需要我重点看什么？”</span>
             </div>
           </div>
         )}
         {unavailable && (
           <p className="muted" role="status">
-            Conversation history is temporarily unavailable. Your current review is still shown.
+            暂时无法加载历史对话，当前复盘仍可查看。
           </p>
         )}
       </div>

@@ -1,3 +1,4 @@
+import { practiceName } from './zh';
 import Icon from './Icon';
 export type BoundContext = {
   session_id: string;
@@ -23,37 +24,37 @@ export default function ContextPanel({
   return (
     <div
       className={`review-context ${error || context?.source_status === 'unavailable' ? 'context-warning' : ''}`}
-      aria-label="Current review context"
+      aria-label="当前复盘上下文"
     >
       <Icon name={error || context?.source_status === 'unavailable' ? 'info' : 'file'} size={17} />
       <div>
         {error ? (
           <>
-            <strong>Review paused</strong>
-            <p>We couldn't confirm the current source.</p>
+            <strong>复盘已暂停</strong>
+            <p>暂时无法确认当前记录的来源。</p>
             <button className="quiet" onClick={onRetry}>
-              Retry source check
+              重新核对来源
             </button>
           </>
         ) : context ? (
           <>
-            <strong>{context.video_name || 'Your practice video'}</strong>
+            <strong>{practiceName(context.video_name || "") || '练习视频'}</strong>
             <p>
               {context.source_status === 'available'
-                ? `Discussing ${context.active_label_ids.length === 1 ? labelNames[context.active_label_ids[0]] : `${context.active_label_ids.length} review categories`}`
+                ? `正在讨论：${context.active_label_ids.length === 1 ? labelNames[context.active_label_ids[0]] : `${context.active_label_ids.length} 个类别`}`
                 : context.source_status === 'unavailable'
-                  ? 'Saved evidence is unavailable. Choose another review.'
+                  ? '暂时无法读取分析依据，请选择其他记录。'
                   : activity === 'reviewing'
-                    ? 'Review in progress'
+                    ? '正在复盘'
                     : activity === 'waiting'
-                      ? 'Waiting for your confirmation'
+                      ? '等待你确认'
                       : context.active_label_ids.length
-                        ? 'Starting focus selected · ready for its first review'
-                        : 'Ready for its first review'}
+                        ? '已选择初始关注项，可以开始首次复盘'
+                        : '可以开始首次复盘'}
             </p>
           </>
         ) : (
-          <p>Preparing this review…</p>
+          <p>正在准备复盘…</p>
         )}
       </div>
     </div>

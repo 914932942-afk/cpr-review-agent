@@ -12,12 +12,12 @@ export default function FocusPicker({
   onChange: (ids: number[]) => void;
 }) {
   return (
-    <div className="focus-picker" role="group" aria-label="Review focus">
+    <div className="focus-picker" role="group" aria-label="关注范围">
       <div className="focus-picker-heading">
-        <strong>What would you like to review?</strong>
-        <span>{selected.length} selected</span>
+        <strong>这次想复盘什么？</strong>
+        <span>已选 {selected.length} 项</span>
       </div>
-      <p className="muted">Choose the categories to display. Findings apply to the whole clip.</p>
+      <p className="muted">选择要查看的类别，结果针对整段视频。</p>
       <div className="focus-options">
         {labels.map((id) => (
           <button
@@ -36,16 +36,16 @@ export default function FocusPicker({
             <span className="choice-mark" aria-hidden="true">
               {selected.includes(id) ? '✓' : ''}
             </span>
-            {names[id] || 'Category'}
+            {names[id] || '类别'}
           </button>
         ))}
       </div>
       <div className="focus-utilities">
         <button type="button" disabled={disabled} onClick={() => onChange(labels)}>
-          Select all
+          全选
         </button>
         <button type="button" disabled={disabled || !selected.length} onClick={() => onChange([])}>
-          Clear
+          清空
         </button>
       </div>
     </div>

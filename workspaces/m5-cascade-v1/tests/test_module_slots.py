@@ -134,9 +134,11 @@ def slot_fake(self, request):
     return output.model_copy(update={"artifact_sha256": file_hash(path)})
 
 
-def test_baseline_slots_execute_and_persist_without_claiming_new_algorithms(tmp_path, monkeypatch):
+def test_baseline_slots_execute_and_persist_without_claiming_new_algorithms(
+    baseline_profile, tmp_path, monkeypatch
+):
     monkeypatch.setattr(BranchVisionTool, "execute", slot_fake)
-    settings = configured(tmp_path, branch_manifest=PROFILE)
+    settings = configured(tmp_path, branch_manifest=baseline_profile)
     with TestClient(create_app(settings)) as client:
         caps = client.get("/api/capabilities").json()
         assert len(caps["module_slots"]) == 4
@@ -153,7 +155,9 @@ def test_baseline_slots_execute_and_persist_without_claiming_new_algorithms(tmp_
 
 
 @pytest.mark.parametrize("bad", [False, True])
-def test_registered_m4_is_called_and_unavailable_actions_are_blocked(tmp_path, monkeypatch, bad):
+def test_registered_m4_is_called_and_unavailable_actions_are_blocked(
+    baseline_profile, tmp_path, monkeypatch, bad
+):
     calls = []
 
     class TestPolicy:
@@ -169,7 +173,7 @@ def test_registered_m4_is_called_and_unavailable_actions_are_blocked(tmp_path, m
     registry.register(ModuleSpec("M4", "test-policy", TestPolicy, kind="improved"))
     monkeypatch.setattr("cpr_agent.modules.registry.build_registry", lambda: registry)
     monkeypatch.setattr("cpr_agent.module_runtime.build_registry", lambda: registry)
-    config = json.loads(PROFILE.read_text())
+    config = json.loads(baseline_profile.read_text())
     config["module_slots"]["M4"] = "test-policy"
     path = tmp_path / "custom.json"
     path.write_text(json.dumps(config))
@@ -184,8 +188,8 @@ def test_registered_m4_is_called_and_unavailable_actions_are_blocked(tmp_path, m
             assert client.get(f"/api/runs/{run['id']}/tools").json() == []
 
 
-def test_selected_module_source_requires_pin(tmp_path):
-    config = json.loads(PROFILE.read_text())
+def test_selected_module_source_requires_pin(baseline_profile, tmp_path):
+    config = json.loads(baseline_profile.read_text())
     config["sources"].pop("backend/cpr_agent/modules/members.py")
     path = tmp_path / "unpinned.json"
     path.write_text(json.dumps(config))
@@ -193,7 +197,7 @@ def test_selected_module_source_requires_pin(tmp_path):
         validate_pipeline(configured(tmp_path, branch_manifest=path))
 
 
-def test_m3_replacement_preserves_uncertainty_separately_from_raw_cv(tmp_path, monkeypatch):
+def test_m3_replacement_preserves_uncertainty_separately_from_raw_cv(baseline_profile, tmp_path, monkeypatch):
     class TestCalibration:
         def assess(self, request):
             original = BaselineCalibration().assess(request)
@@ -214,7 +218,7 @@ def test_m3_replacement_preserves_uncertainty_separately_from_raw_cv(tmp_path, m
     registry.register(ModuleSpec("M3", "test-calibration", TestCalibration, kind="improved"))
     monkeypatch.setattr("cpr_agent.modules.registry.build_registry", lambda: registry)
     monkeypatch.setattr("cpr_agent.module_runtime.build_registry", lambda: registry)
-    config = json.loads(PROFILE.read_text())
+    config = json.loads(baseline_profile.read_text())
     config["module_slots"]["M3"] = "test-calibration"
     path = tmp_path / "calibration.json"
     path.write_text(json.dumps(config))
@@ -239,13 +243,15 @@ def test_unassessed_probability_is_rejected():
         )
 
 
-def test_profile_generation_is_deterministic(tmp_path, monkeypatch):
+def test_profile_generation_is_deterministic(baseline_profile, tmp_path, monkeypatch):
     output = tmp_path / "profile.json"
     monkeypatch.setattr(
-        sys, "argv", ["build_module_profile.py", "--base-profile", str(PROFILE), "--output", str(output)]
+        sys,
+        "argv",
+        ["build_module_profile.py", "--base-profile", str(baseline_profile), "--output", str(output)],
     )
     runpy.run_path(str(ROOT / "scripts/build_module_profile.py"), run_name="__main__")
-    assert output.read_bytes() == PROFILE.read_bytes()
+    assert output.read_bytes() == baseline_profile.read_bytes()
 
 
 def test_switching_one_module_keeps_other_member_selection(tmp_path, monkeypatch):

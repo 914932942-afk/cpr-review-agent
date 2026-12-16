@@ -1,3 +1,4 @@
+import { zh, practiceName } from './zh';
 import { useEffect, useRef, useState } from 'react';
 import Icon from './Icon';
 import './practice-continuity.css';
@@ -26,7 +27,7 @@ type Recap = PreviousPractice & {
   };
 };
 const when = (value: number) =>
-  new Date(value * 1000).toLocaleString('en', {
+  new Date(value * 1000).toLocaleString('zh-CN', {
     month: 'short',
     day: 'numeric',
     hour: '2-digit',
@@ -85,7 +86,7 @@ export default function PracticeContinuityPanel({
       );
       if (!r.ok)
         throw new Error(
-          'The earlier recap could not be verified. Your current practice is unchanged.',
+          '无法核验以往摘要，当前练习未发生变化。',
         );
       const result = (await r.json()) as Recap;
       if (!controller.signal.aborted) setPreview(result);
@@ -95,43 +96,42 @@ export default function PracticeContinuityPanel({
       if (!controller.signal.aborted) setLoading(false);
     }
   }
-  const focus = (labels: number[]) => labels.map((id) => names[id] || 'Review category').join(', ');
+  const focus = (labels: number[]) => labels.map((id) => names[id] || '复盘类别').join('、');
   return (
     <>
-      <section className="surface practice-continuity" aria-label="Practice continuity">
+      <section className="surface practice-continuity" aria-label="延续上次练习">
         <div className="continuity-heading">
           <Icon name="bookmark" size={19} />
           <div>
-            <span className="card-step">BETWEEN PRACTICES</span>
-            <h2>{saved ? 'Your starting focus' : 'Continue from an earlier practice'}</h2>
+            <span className="card-step">历次练习</span>
+            <h2>{saved ? '初始关注项' : '从以往练习继续'}</h2>
           </div>
         </div>
         <p>
           {data.locked
-            ? 'Your starting focus is recorded. Earlier notes and findings stay attached to their own practice.'
-            : 'Choose a saved next-practice goal or an earlier recap as your starting focus.'}
+            ? '已记录初始关注项。以往笔记和结果仍保存在原练习中。'
+            : '可从已保存的练习目标或以往摘要中选择本次关注项。'}
         </p>
         {data.selection.status === 'unavailable' && (
           <p role="status" className="reference-missing">
-            The saved starting focus could not be verified. Choose Focus for this video or start
-            fresh.
+            无法核验已保存的关注项。请重新选择关注范围，或从头开始。
           </p>
         )}
         {saved && (
           <div className="continuity-saved" role="status">
             <Icon name="check" size={15} />
             <span>
-              Starting focus saved: <strong>{focus(data.selection.label_ids)}</strong>
+              已保存的初始关注项： <strong>{focus(data.selection.label_ids)}</strong>
               <small>
-                From {saved.kind === 'notebook' ? 'your checklist for ' : ''}
-                {saved.video_name} · {when(saved.created_at)}. You can adjust Focus for this review.
+                来源：{saved.kind === 'notebook' ? '练习清单：' : ''}
+                {practiceName(saved.video_name)} · {when(saved.created_at)}。你可以调整本次关注范围。
               </small>
             </span>
           </div>
         )}
         {!!choices.length && (
           <>
-            <label htmlFor="earlier-practice">Earlier recap</label>
+            <label htmlFor="earlier-practice">以往摘要</label>
             <select
               id="earlier-practice"
               value={item?.report_id || ''}
@@ -140,15 +140,15 @@ export default function PracticeContinuityPanel({
             >
               {choices.map((p) => (
                 <option key={p.report_id} value={p.report_id || ''}>
-                  {p.video_name} · {when(p.created_at)}
+                  {practiceName(p.video_name)} · {when(p.created_at)}
                 </option>
               ))}
             </select>
             {item && (
               <p className="continuity-scope">
-                Review scope: {focus(item.label_ids)}
+                复盘范围： {focus(item.label_ids)}
                 {item.same_video_file && (
-                  <span>Same video file as this practice; a separate record.</span>
+                  <span>与当前练习使用同一视频文件，记录相互独立。</span>
                 )}
               </p>
             )}
@@ -159,11 +159,11 @@ export default function PracticeContinuityPanel({
                   disabled={disabled || !item || saved?.report_id === item.report_id}
                   onClick={() => item && onUse(item.report_id, data.revision)}
                 >
-                  <Icon name="arrow" size={15} /> Use this focus
+                  <Icon name="arrow" size={15} /> 使用这些关注项
                 </button>
               )}
               <button className="quiet" disabled={loading || !item} onClick={() => void view()}>
-                <Icon name="file" size={15} /> View earlier recap
+                <Icon name="file" size={15} /> 查看以往摘要
               </button>
               {!data.locked && data.selection.status !== 'not_selected' && (
                 <button
@@ -171,7 +171,7 @@ export default function PracticeContinuityPanel({
                   disabled={disabled}
                   onClick={() => onUse(null, data.revision)}
                 >
-                  Start fresh
+                  从头开始
                 </button>
               )}
             </div>
@@ -179,7 +179,7 @@ export default function PracticeContinuityPanel({
         )}
         {!data.locked && !!notebookChoices.length && (
           <div className="notebook-goals">
-            <label htmlFor="saved-next-goals">Saved next-practice goals</label>
+            <label htmlFor="saved-next-goals">已保存的下次练习目标</label>
             <select
               id="saved-next-goals"
               value={notebook?.session_id || ''}
@@ -188,12 +188,12 @@ export default function PracticeContinuityPanel({
             >
               {notebookChoices.map((n) => (
                 <option key={n.session_id} value={n.session_id || ''}>
-                  {n.video_name} · {when(n.created_at)}
+                  {practiceName(n.video_name)} · {when(n.created_at)}
                 </option>
               ))}
             </select>
             {notebook && (
-              <p className="continuity-scope">Your chosen goals: {focus(notebook.label_ids)}</p>
+              <p className="continuity-scope">所选目标： {focus(notebook.label_ids)}</p>
             )}
             <button
               className="secondary"
@@ -203,7 +203,7 @@ export default function PracticeContinuityPanel({
                 onUseNotebook(notebook.session_id, notebook.notebook_revision, data.revision)
               }
             >
-              <Icon name="arrow" size={15} /> Use these goals
+              <Icon name="arrow" size={15} /> 使用这些目标
             </button>
           </div>
         )}
@@ -213,18 +213,17 @@ export default function PracticeContinuityPanel({
             disabled={disabled}
             onClick={() => onUse(null, data.revision)}
           >
-            Start fresh
+            从头开始
           </button>
         )}
         <p className="continuity-limit">
-          Only your chosen categories carry over. Earlier findings belong to the earlier video,
-          rather than this one. This is not a progress score.
+          仅沿用你选择的类别。以往结果只对应原视频，不能用于判断本次练习是否进步。
         </p>
       </section>
       <dialog
         ref={dialog}
         className="previous-recap-dialog"
-        aria-label="Previous practice recap"
+        aria-label="上次练习摘要"
         onClose={() => {
           request.current?.abort();
           setLoading(false);
@@ -235,41 +234,40 @@ export default function PracticeContinuityPanel({
       >
         <div className="previous-recap-header">
           <div>
-            <span className="card-step">EARLIER VIDEO ONLY</span>
-            <h2>Previous practice recap</h2>
+            <span className="card-step">仅对应以往视频</span>
+            <h2>上次练习摘要</h2>
           </div>
           <button
             className="icon-button"
-            aria-label="Close previous recap"
+            aria-label="关闭以往摘要"
             onClick={() => dialog.current?.close()}
           >
             <Icon name="close" size={19} />
           </button>
         </div>
-        {loading && <p role="status">Checking the earlier saved source…</p>}
+        {loading && <p role="status">正在核验以往记录…</p>}
         {error && (
           <p role="status">
             {error}{' '}
             <button className="quiet" onClick={() => void view()}>
-              Retry recap
+              重新加载摘要
             </button>
           </p>
         )}
         {preview && (
           <>
             <p className="previous-video-name">
-              <strong>{preview.video_name}</strong> · {when(preview.created_at)}
+              <strong>{practiceName(preview.video_name)}</strong> · {when(preview.created_at)}
             </p>
             <p className="previous-recap-notice">
-              These findings belong to the earlier video. They do not describe your current practice
-              or demonstrate improvement.
+              这些结果仅对应以往视频，无法说明当前练习的表现或进步情况。
             </p>
-            <p>{preview.recap.summary}</p>
+            <p>{zh(preview.recap.summary)}</p>
             {preview.recap.entries.map((e) => (
               <article className="previous-recap-entry" key={e.label_id}>
-                <h3>{names[e.label_id] || e.name}</h3>
-                <p>{e.meaning}</p>
-                <span>{e.recorded_result}</span>
+                <h3>{names[e.label_id] || zh(e.name)}</h3>
+                <p>{zh(e.meaning)}</p>
+                <span>{zh(e.recorded_result)}</span>
               </article>
             ))}
             <a
@@ -278,7 +276,7 @@ export default function PracticeContinuityPanel({
               target="_blank"
               rel="noreferrer"
             >
-              Open earlier report <Icon name="arrow" size={14} />
+              打开以往报告 <Icon name="arrow" size={14} />
             </a>
           </>
         )}

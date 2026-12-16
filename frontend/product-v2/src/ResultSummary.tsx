@@ -16,10 +16,10 @@ export default function ResultSummary({
   const states = new Map(Object.entries(targetStates).map(([id, state]) => [Number(id), state]));
   for (const c of claims) states.set(c.label_id, reviewState(c, assessment));
   const groups = [
-    { state: 'model_flagged', label: 'Flagged for review', style: 'flagged' },
-    { state: 'uncertain', label: 'Needs another look', style: 'uncertain' },
-    { state: 'not_flagged', label: 'Checked, not flagged', style: 'clear' },
-    { state: 'not_evaluated', label: 'Not checked', style: 'unchecked' },
+    { state: 'model_flagged', label: '已标记', style: 'flagged' },
+    { state: 'uncertain', label: '待确认', style: 'uncertain' },
+    { state: 'not_flagged', label: '已检查未标记', style: 'clear' },
+    { state: 'not_evaluated', label: '未检查', style: 'unchecked' },
   ];
   const colors = ['#bd6c32', '#86719c', '#4e9281', '#abb7b7'];
   const counts = groups.map((g) => [...states.values()].filter((s) => s === g.state).length);
@@ -32,12 +32,12 @@ export default function ResultSummary({
   });
   const checked = [...states.values()].filter((s) => s !== 'not_evaluated').length;
   return (
-    <section className="result-summary" aria-label="Review coverage summary">
+    <section className="result-summary" aria-label="检查范围概览">
       <div className="coverage-heading">
         <strong>
-          {checked} of {states.size} requested categories checked
+          已检查 {checked} / {states.size} 项
         </strong>
-        <span>Whole-clip review</span>
+        <span>整段视频分析</span>
       </div>
       <div className="coverage-body">
         <div
@@ -51,7 +51,7 @@ export default function ResultSummary({
         >
           <span>
             <strong>{states.size}</strong>
-            <small>requested</small>
+            <small>所选类别</small>
           </span>
         </div>
         <div className="finding-summary-grid">
@@ -72,21 +72,21 @@ export default function ResultSummary({
       </div>
       {filter && (
         <p className="coverage-selection" role="status">
-          <strong>{groups.find((g) => g.state === filter)?.label}: </strong>
+          <strong>{groups.find((g) => g.state === filter)?.label}：</strong>
           {[...states]
             .filter(([, state]) => state === filter)
-            .map(([id]) => names[id] || `Category ${id}`)
-            .join(' · ') || 'No categories in this group.'}
+            .map(([id]) => names[id] || `类别 ${id}`)
+            .join(' · ') || '本组没有类别。'}
         </p>
       )}
-      <p>Select a category group to see which checks it contains.</p>
+      <p>点击上方分组，查看包含的检查类别。</p>
       {!![...states].filter(([, s]) => s === 'not_evaluated').length && (
         <details className="coverage-details">
-          <summary>Which categories were not checked?</summary>
+          <summary>哪些类别未检查？</summary>
           <p>
             {[...states]
               .filter(([, s]) => s === 'not_evaluated')
-              .map(([id]) => names[id] || `Category ${id}`)
+              .map(([id]) => names[id] || `类别 ${id}`)
               .join(' · ')}
           </p>
         </details>

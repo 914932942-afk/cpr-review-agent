@@ -1,8 +1,19 @@
 # CPR Review Agent
 
-单视角 CPR 训练错误分析与 Agent 辅助复盘系统。支持真实视频分析、错误提示与证据、参考视频对照、助手解释与摘要、历史恢复和下次练习关注点。
+单视角 CPR 训练错误分析与智能体辅助复盘系统。支持真实视频分析、错误提示与证据、参考视频对照、助手解释与摘要、历史恢复和下次练习关注点。
 
-**当前分析主线：`workspaces/m5-cascade-v1/`；默认产品界面：`frontend/product-v2/`；启动脚本：`scripts/start.ps1`；端口：8013。** 根目录旧版 `backend/` 和历史说明供研究复现参考。
+**分析主线为 V9，界面源码位于 `frontend/product-v2/`。** 团队预置演示与 V9 共享中文界面，使用各自的分析配置和练习库。
+
+**中文工作台默认启用 DeepSeek Flash。** 首次运行先按下方步骤安装资源，在本地 `.env` 填入自己的 `DEEPSEEK_API_KEY`。仓库不含真实密钥。仅在需要离线运行时使用下表中的离线参数。
+
+| 用途 | 安装后在仓库根目录执行 | 页面 | 离线参数 |
+|---|---|---|---|
+| V9 最新主线，上传新视频 | `.\.venv\Scripts\python.exe scripts\start_v9.py` | [工作台](http://127.0.0.1:8014/) | `--offline` |
+| 团队预置演示，复现 D01 至 D03 | `.\scripts\start.ps1 -Previous` | [演示目录](http://127.0.0.1:8013/demo) | `-Offline` |
+
+V9 首次启动会核验并复制所需的公共资源到 `data/team-v9`，使用独立的练习库。可先运行 `.\.venv\Scripts\python.exe scripts\start_v9.py --check` 校验模型、界面和配置，不发起模型请求。V9 包含骨架轨迹处理、局部与时序复核、融合和置信度策略。详见 [V9 验证记录](experiments/m1_motion_review_v9/README.md)。旧演示记录与当时的模型版本绑定，不能作为 V9 的分析结果。
+
+已配置本机版本指针的开发环境仍通过 `.\scripts\start.ps1` 启动已安装的版本，保留本机历史和演示案例。全新克隆默认没有该指针。
 
 ## 组员首次运行（Windows）
 
@@ -40,12 +51,12 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\setup_team.ps1 -In
 
 资源包适用于全新 clone。遇到已有且内容不同的本地数据会停止，以保护练习记录；已有 `.env` 会保留，请自行确认 `CPR_ML_PYTHON` 指向本机 ML Python。
 
-### 3. 启动
+### 3. 启动预置演示
 
 先在仓库根目录的 `.env` 中填写 `DEEPSEEK_API_KEY`。使用离线演示时，给下面的命令加上 `-Offline`。
 
 ```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\start.ps1
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\start.ps1 -Previous
 ```
 
 保持终端运行，浏览器打开：
@@ -59,15 +70,15 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\start.ps1
 
 按 `Ctrl+C` 停止。同一工作区一次只运行一个服务。端口占用时使用 `scripts/start.ps1 -Port 8014`，浏览器地址也改为 8014。
 
-## 演示怎么操作
+## 预置演示怎么操作
 
 1. `/demo` → **D01 完整复盘**：加载真实已保存结果，回放视频、展开证据。首次查看无需重新跑 GPU。
-2. **Explain my focus / Explain** → **Make a recap**：复用已保存的视觉结果解释和整理摘要。
+2. **解释所选结果 / 查看解释** → **生成摘要**：复用已保存的视觉结果解释和整理摘要。
 3. **D02 重点复核**：展示重点骨架检查与扩大范围的调用路径，新计算会显示阶段进度。
-4. **D03 下一次练习**：只继承上次关注点，该视频起始没有预测；点 **Start review** 才会执行新分析。
-5. **Compare references** 对照研究样片，**Export review** 导出可打印 HTML。刷新可恢复记录。
+4. **D03 下一次练习**：只继承上次关注点，该视频起始没有预测；点 **开始复盘** 才会执行新分析。
+5. **对照参考视频** 对照研究样片，**导出报告** 导出可打印 HTML。刷新可恢复记录。
 
-D01/D02 的初始结果随发布包提供，来源是真实已完成分析。验证现场新分析时，新建练习并上传以下现有公开视频，再点 **Start review**：
+D01/D02 的初始结果随发布包提供，来源是真实已完成分析。验证现场新分析时，新建练习并上传以下现有公开视频，再点 **开始复盘**：
 
 ```text
 workspaces/m5-cascade-v1/data/public_cpr/rgb-acceptance-v1/records/SupC04--r00--ch0/video.mp4
@@ -77,12 +88,12 @@ workspaces/m5-cascade-v1/data/public_cpr/rgb-acceptance-v1/records/SupC04--r00--
 
 ### 默认界面的使用与恢复
 
-- 上传时显示传输和格式检查进度；只有点击 **Start review** 才开始视觉分析。空文件、不支持的格式和超限文件会给出明确提示。
-- 结果分别显示 **Flagged for review / Needs another look / Checked, not flagged / Not checked**。待复核与未检查不会算作动作合格，助手计数与结果区保持同一口径。
-- **Your practices** 可按视频名筛选；输入框草稿按每次练习保存，刷新后恢复，切换练习不会串用草稿。
-- 分析中刷新页面会恢复原任务；断网后提示恢复连接。若提交已经到达服务端但回复丢失，点击 **Recover submitted request**，沿用原请求编号确认结果，避免重新创建分析。刷新不会自动重放提交。
+- 上传时显示传输和格式检查进度；只有点击 **开始复盘** 才开始视觉分析。空文件、不支持的格式和超限文件会给出明确提示。
+- 结果分别显示 **已标记 / 待确认 / 已检查未标记 / 未检查**。待复核与未检查不会算作动作合格，助手计数与结果区保持同一口径。
+- **我的练习** 可按视频名筛选；输入框草稿按每次练习保存，刷新后恢复，切换练习不会串用草稿。
+- 分析中刷新页面会恢复原任务；断网后提示恢复连接。若提交已经到达服务端但回复丢失，点击 **恢复已提交的请求**，沿用原请求编号确认结果，避免重新创建分析。刷新不会自动重放提交。
 - 视频播放、证据读取和已保存解释加载失败时各自提供重试入口；已有结果不会因此被清空。
-- 对明确的临时视觉或服务失败，界面提供 **Run this review again**，复用当前视频和已确认的目标，不要求重新上传；输入无效、上下文失效和超时预算不足仍显示对应处理方式。
+- 对明确的临时视觉或服务失败，界面提供 **重新分析**，复用当前视频和已确认的目标，不要求重新上传；输入无效、上下文失效和超时预算不足仍显示对应处理方式。
 
 浏览器草稿仅存于本机浏览器；服务器历史记录保存在 SQLite。浏览器禁用本地存储时会提示，此时请保持页面打开直到提交确认。新界面独立校验完整性，保留原分析、标签、模型和已存报告版本。
 

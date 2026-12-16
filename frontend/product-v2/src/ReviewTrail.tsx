@@ -1,3 +1,5 @@
+import { statusLabel } from './HistoryPanel';
+import { zh } from './zh';
 import { useEffect, useState } from 'react';
 
 type Entry = {
@@ -40,7 +42,7 @@ export default function ReviewTrail({
     setError(false);
     fetch(`/api/sessions/${encodeURIComponent(sessionId)}/history`)
       .then(async (r) => {
-        if (!r.ok) throw new Error('History unavailable');
+        if (!r.ok) throw new Error('历史记录暂不可用');
         return (await r.json()) as Page;
       })
       .then((value) => {
@@ -54,42 +56,41 @@ export default function ReviewTrail({
     };
   }, [sessionId, refreshKey]);
   return (
-    <section className="review-trail" aria-label="Continuous review">
-      <h4>Continue your review</h4>
+    <section className="review-trail" aria-label="继续复盘">
+      <h4>继续本次复盘</h4>
       <p className="small-note">
-        Current displayed scope: {scope.map((i) => `#${i}`).join(', ') || 'No findings yet'}.
-        Follow-ups reuse saved vision results. Each completed request is saved automatically.
+        当前查看范围： {scope.map((i) => `#${i}`).join(', ') || '暂无结果'}。追问会复用已保存的分析结果。每次请求完成后会自动保存。
       </p>
       <div className="button-row">
         <button disabled={disabled || !scope.length} onClick={onExplain}>
-          Explain displayed scope
+          解释当前结果
         </button>
         <button disabled={disabled || !scope.length} onClick={onSummary}>
-          Summarise displayed scope
+          总结当前结果
         </button>
         {page?.latest_recap && (
           <button
             disabled={disabled || page.latest_recap.run_id === runId}
             onClick={() => onOpen(page.latest_recap!.run_id)}
           >
-            Open latest saved summary
+            打开最新摘要
           </button>
         )}
       </div>
       {page?.latest_recap && (
         <p className="small-note">
-          Latest saved summary: {page.latest_recap.scope_label_ids.map((i) => `#${i}`).join(', ')} ·{' '}
-          {new Date(page.latest_recap.created_at * 1000).toLocaleString()}.
+          最新摘要： {page.latest_recap.scope_label_ids.map((i) => `#${i}`).join(', ')} ·{' '}
+          {new Date(page.latest_recap.created_at * 1000).toLocaleString('zh-CN')}。
         </p>
       )}
       {error && (
         <p className="small-note" role="status">
-          Review trail is unavailable. Refresh history to retry.
+          暂时无法读取复盘记录，请刷新历史记录。
         </p>
       )}
       {!!page?.items.length && (
         <details className="review-trail-details" open>
-          <summary>Recent review trail · this video</summary>
+          <summary>当前视频的近期复盘记录</summary>
           <ol>
             {page.items
               .slice(0, 5)
@@ -100,33 +101,32 @@ export default function ReviewTrail({
                     <strong>
                       {entry.message ||
                         {
-                          explain: 'Explain saved findings',
-                          summarise: 'Summarise saved findings',
-                          analyse: 'Review video',
-                          manage_memory: 'Update explicit preference',
+                          explain: '解释已保存的结果',
+                          summarise: '总结已保存的结果',
+                          analyse: '回看视频',
+                          manage_memory: '更新关注项',
                         }[entry.intent || ''] ||
-                        'Review request'}
+                        '复盘请求'}
                     </strong>
                     <small>
                       {entry.target_label_ids.length
                         ? entry.target_label_ids.map((i) => `#${i}`).join(', ')
-                        : 'Scope recorded in result'}{' '}
-                      · {entry.status.replaceAll('_', ' ')}
+                        : '以保存的结果范围为准'}{' '}
+                      · {statusLabel(entry.status)}
                     </small>
-                    <small>{entry.title || 'No completed reply yet'}</small>
+                    <small>{zh(entry.title || '') || '暂无已完成的回复'}</small>
                   </div>
                   <button
                     disabled={disabled || entry.run_id === runId}
                     onClick={() => onOpen(entry.run_id)}
                   >
-                    {entry.run_id === runId ? 'Current' : 'Reopen'}
+                    {entry.run_id === runId ? '当前' : '重新打开'}
                   </button>
                 </li>
               ))}
           </ol>
           <p className="small-note">
-            Recent five requests. The full session history above includes older, failed and
-            cancelled requests. Reopening a record also restores its scope.
+            此处显示最近五次请求。完整历史包含更早、失败或已取消的请求。重新打开记录时会恢复对应的复盘范围。
           </p>
         </details>
       )}

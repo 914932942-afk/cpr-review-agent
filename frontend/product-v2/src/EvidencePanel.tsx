@@ -1,3 +1,4 @@
+import { zh } from './zh';
 import { useEffect, useState } from 'react';
 import Icon from './Icon';
 import { reviewState as effectiveState } from './reviewClient';
@@ -63,15 +64,15 @@ export default function EvidencePanel({
             <Icon name={claim.state === 'model_flagged' ? 'info' : 'file'} size={19} />
           </span>
           <div>
-            <h3>{claim.name}</h3>
+            <h3>{zh(claim.name)}</h3>
             <span className="finding-status">
               {reviewState(claim) === 'uncertain'
-                ? 'Needs another look'
+                ? '待确认'
                 : reviewState(claim) === 'not_evaluated'
-                  ? 'Not checked'
+                  ? '未检查'
                   : reviewState(claim) === 'model_flagged'
-                    ? 'Flagged for review'
-                    : 'Not flagged'}
+                    ? '已标记'
+                    : '未标记'}
             </span>
           </div>
           {onExplain && (
@@ -79,25 +80,24 @@ export default function EvidencePanel({
               className="finding-ask"
               disabled={disabled || !evidence || reviewState(claim) === 'not_evaluated'}
               onClick={() => onExplain(claim.label_id)}
-              aria-label={`Explain ${claim.name}`}
+              aria-label={`解释：${zh(claim.name)}`}
             >
-              Explain <Icon name="arrow" size={15} />
+              查看解释 <Icon name="arrow" size={15} />
             </button>
           )}
         </div>
         {reviewState(claim) === 'uncertain' && (
           <p className="reliability-message">
-            The reliability check could not support a confident conclusion. Raw model output:{' '}
-            {claim.state === 'model_flagged' ? 'flagged' : 'not flagged'}. Replay the clip and
-            compare the evidence.
+            现有依据不足以得出可靠结论。模型原始结果：{' '}
+            {claim.state === 'model_flagged' ? '已标记' : '未标记'}。请回看视频并对照分析依据。
           </p>
         )}
         {record && (
           <details className="finding-evidence">
             <summary>
-              How this was assessed <Icon name="chevron" size={13} />
+              查看判断依据 <Icon name="chevron" size={13} />
             </summary>
-            <p>{record.decision_note}</p>
+            <p>{zh(record.decision_note)}</p>
             <div className="evidence-scale" aria-hidden="true">
               <i
                 style={{ width: `${Math.max(0, Math.min(1, record.uncalibrated_score)) * 100}%` }}
@@ -106,23 +106,22 @@ export default function EvidencePanel({
             </div>
             <dl>
               <div>
-                <dt>Raw branch score</dt>
+                <dt>分支原始分数</dt>
                 <dd>{record.uncalibrated_score.toFixed(4)}</dd>
               </div>
               <div>
-                <dt>Branch threshold</dt>
+                <dt>分支阈值</dt>
                 <dd>{record.threshold.toFixed(4)}</dd>
               </div>
               {assessment?.calibrated_probabilities?.[claim.label_id] !== undefined && (
                 <div>
-                  <dt>Calibrated category estimate</dt>
+                  <dt>校准后的类别估计值</dt>
                   <dd>{(assessment.calibrated_probabilities[claim.label_id] * 100).toFixed(1)}%</dd>
                 </div>
               )}
             </dl>
             <p>
-              These are uncalibrated model readouts, not probabilities of correct CPR. They do not
-              fully explain the final combined decision or locate an error in time.
+              分支原始分数未经校准，不代表 CPR 动作正确的概率。仅凭这些数值无法完整解释融合结果，也无法定位错误发生的时间。
             </p>
           </details>
         )}
@@ -130,17 +129,16 @@ export default function EvidencePanel({
     );
   }
   return (
-    <section className="findings-list" aria-label="Recorded findings and evidence">
-      {!result && <p className="muted">Checking the saved evidence…</p>}
+    <section className="findings-list" aria-label="已保存的结果与依据">
+      {!result && <p className="muted">正在核对已保存的分析依据…</p>}
       {result && !evidence && (
         <div className="evidence-unavailable" role="status">
           <Icon name="info" size={17} />
           <p>
-            Saved findings are shown, but their source could not be verified. Reconnect and retry;
-            explanations remain unavailable until the evidence can be checked.
+            已显示保存的结果，但暂时无法核实来源。请重新连接并重试，核验通过后才能查看解释。
           </p>
           <button className="quiet evidence-retry" onClick={() => setRevision((v) => v + 1)}>
-            Retry evidence check
+            重新核验依据
           </button>
         </div>
       )}
@@ -148,12 +146,12 @@ export default function EvidencePanel({
         <div
           className="reliability-group"
           role="region"
-          aria-label="Categories needing another look"
+          aria-label="待确认的类别"
         >
           <h3>
-            Needs another look <span>{uncertain.length}</span>
+            待确认 <span>{uncertain.length}</span>
           </h3>
-          <p>These checks remain uncertain. Their original model findings are preserved below.</p>
+          <p>这些类别暂时无法可靠判断，下方保留了模型原始结果。</p>
           {uncertain.map(finding)}
         </div>
       )}
@@ -164,11 +162,10 @@ export default function EvidencePanel({
           <Icon name="info" />
           <p>
             {uncertain.length
-              ? 'Review the uncertain categories above before drawing a conclusion.'
-              : 'No selected category was flagged.'}
+              ? '请先回看上方待确认的类别，再判断本次练习表现。'
+              : '所选类别中没有标记项。'}
             <small>
-              This does not establish correct CPR. You can still review the recorded categories
-              below.
+              这并不表示 CPR 动作完全正确。你仍可查看下方的检查记录。
             </small>
           </p>
         </div>
@@ -176,23 +173,23 @@ export default function EvidencePanel({
       {!!others.length && (
         <details className="other-findings">
           <summary>
-            Other reviewed categories <span>{others.length}</span>
+            其他已检查类别 <span>{others.length}</span>
             <Icon name="chevron" size={15} />
           </summary>
-          <p className="muted">Not flagged does not mean confirmed correct.</p>
+          <p className="muted">未标记不代表动作已确认正确。</p>
           {others.map(finding)}
         </details>
       )}
       {!!unchecked.length && (
         <div className="not-checked-finding" role="status">
-          <strong>{unchecked.length} categories not checked</strong>
-          <p>{unchecked.map((c) => c.name).join(' · ')}</p>
-          <p>These have no negative finding. Expand the review if you want them checked.</p>
+          <strong>{unchecked.length} 个类别未检查</strong>
+          <p>{unchecked.map((c) => zh(c.name)).join(' · ')}</p>
+          <p>未检查的类别无法判断。你可以扩展复盘范围继续检查。</p>
         </div>
       )}
       {evidence && (
         <p className="evidence-note">
-          <Icon name="check" size={14} /> Saved source checked <span>·</span> Whole clip
+          <Icon name="check" size={14} /> 已核验记录来源 <span>·</span> 整段视频
         </p>
       )}
     </section>
