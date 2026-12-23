@@ -26,16 +26,18 @@ def test_history_cursor_is_stable_for_equal_timestamps_and_across_restart(tmp_pa
         store = client.app.state.runtime.store
         # Seed committed records directly; timestamps intentionally tie to test the cursor.
         ids = []
-        for index in range(5):
-            result = store.create_turn(
-                sid,
-                {"message": f"Request {index}", "goal": None},
-                str(uuid4()),
-                settings.bundle_id,
-                settings.graph_version,
-            )
-            store.commit_run(result["run_id"], "failed", None, "TEST_ERROR")
-            ids.append(result["turn_id"])
+        # Prevent the background worker from claiming a partially seeded turn.
+        with store.lock:
+            for index in range(5):
+                result = store.create_turn(
+                    sid,
+                    {"message": f"Request {index}", "goal": None},
+                    str(uuid4()),
+                    settings.bundle_id,
+                    settings.graph_version,
+                )
+                store.commit_run(result["run_id"], "failed", None, "TEST_ERROR")
+                ids.append(result["turn_id"])
         with store.tx() as db:
             db.execute("UPDATE objects SET created=100 WHERE kind='turn'")
         first = client.get(f"/api/sessions/{sid}/history?limit=2").json()

@@ -1,3 +1,3 @@
-param([int]$Port = 8013, [switch]$EnableDeepSeek, [switch]$Offline, [switch]$CheckOnly, [switch]$Previous, [switch]$V8, [switch]$V9, [switch]$V10)
+param([int]$Port = 8013, [switch]$EnableDeepSeek, [switch]$Offline, [switch]$CheckOnly, [switch]$Previous, [switch]$V8, [switch]$V9, [switch]$V10, [switch]$V11)
 $ErrorActionPreference = 'Stop'
-& (Join-Path $PSScriptRoot 'start_main.ps1') -Port $Port -EnableDeepSeek:$EnableDeepSeek -Offline:$Offline -CheckOnly:$CheckOnly -Previous:$Previous -V8:$V8 -V9:$V9 -V10:$V10
+& (Join-Path $PSScriptRoot 'start_main.ps1') -Port $Port -EnableDeepSeek:$EnableDeepSeek -Offline:$Offline -CheckOnly:$CheckOnly -Previous:$Previous -V8:$V8 -V9:$V9 -V10:$V10 -V11:$V11
