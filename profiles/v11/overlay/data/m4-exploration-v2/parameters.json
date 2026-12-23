@@ -1,0 +1,84 @@
+{
+  "algorithm": "consent-coverage-dag-v2",
+  "cost_model": {
+    "pose.extract": {
+      "median_seconds": 89.467725,
+      "bootstrap_median_upper95": 97.17169,
+      "upper_seconds": 129.2138375,
+      "reference_frames": 362.0,
+      "observations": 6
+    },
+    "skeleton.predict": {
+      "median_seconds": 11.17277,
+      "bootstrap_median_upper95": 12.580615,
+      "upper_seconds": 16.9949125,
+      "reference_frames": 362.0,
+      "observations": 6
+    },
+    "rgb.predict": {
+      "median_seconds": 33.06035,
+      "bootstrap_median_upper95": 34.56158,
+      "upper_seconds": 44.85408749999999,
+      "reference_frames": 362.0,
+      "observations": 6
+    },
+    "fusion.predict": {
+      "median_seconds": 10.831019999999999,
+      "bootstrap_median_upper95": 11.35586,
+      "upper_seconds": 15.2146125,
+      "reference_frames": 362.0,
+      "observations": 6
+    }
+  },
+  "closing_reserve_seconds": 8.0,
+  "route_certificates": {
+    "full-v15": "Accepted M1/M2/M3 full11 pipeline",
+    "body-qualified-v1": "Frozen qualified non-RGB decisions are protected by guarded selection; M2 scope lock preserves these four. Exact requested-score/flag equivalence, not an accuracy guarantee."
+  },
+  "certified_body_label_ids": [
+    3,
+    4,
+    8,
+    11
+  ],
+  "source_hashes": {
+    "test-results/m2-quality-v1/http/acceptance.json": "4b089f1ab530236e9816d8dcd334c9cbdd7af057239995f866406b9eb2c79992",
+    "test-results/m1-m2-refined-v1/http/acceptance.json": "d2b0e77b355b81aedba370134bce67a916e8de99fc755d2bb0bdfe749a9d63ea",
+    "test-results/m3-calibration-v1/http/acceptance.json": "cd2a84c87c69c76da18eb52e0d634c6e45737fa1ec74a026e9f29aaa14163c8e",
+    "data/public_cpr/rgb-evaluation-v15/protocol.json": "57872b077d17b51bfdfa4fd77a63e79de3b66eae0de0e9842bc5a3e8be564c84"
+  },
+  "timing_scope": "Six real stage traces on this machine, including repeated recordings. Bootstrap describes observed costs only; max-observed x1.25 plus closing reserve is a conservative guard, not a population runtime guarantee. Pose cost scales upwards for longer clips; no favourable extrapolation to short clips.",
+  "selection_scope": "Complete-first lexicographic coverage; explicit partial consent; per-stage bounded replanning; terminal partial commitment.",
+  "local_envelope": {
+    "min_frames": 309,
+    "max_frames": 491,
+    "cooldown_seconds": 120,
+    "cost_model": {
+      "pose.extract": {
+        "median_seconds": 35.39344,
+        "upper_seconds": 45.7195,
+        "reference_frames": 491,
+        "observations": 5
+      },
+      "skeleton.predict": {
+        "median_seconds": 10.54788,
+        "upper_seconds": 18.75687,
+        "reference_frames": 491,
+        "observations": 5
+      },
+      "rgb.predict": {
+        "median_seconds": 29.16108,
+        "upper_seconds": 36.98027,
+        "reference_frames": 491,
+        "observations": 5
+      },
+      "fusion.predict": {
+        "median_seconds": 9.73056,
+        "upper_seconds": 11.51849,
+        "reference_frames": 491,
+        "observations": 5
+      }
+    },
+    "description": "Five previously measured stage traces, per-stage maxima with 15% headroom plus the existing 8 s reserve. Not a deadline guarantee. Keep conservative costs outside the measured span or after a slow pose."
+  }
+}

@@ -1,0 +1,9 @@
+{
+  "algorithm_sha256": "017027e150668c9fe8e3929d36b575540873668e62f1b29c8cca9b9012cd10db",
+  "parameters_sha256": "ff4975aff38b2e2ae7a2dff874cf4b35f9b429d5a08a7ccda0948fd4c568cdde",
+  "timing_sha256": "41819d7619d5902732c271e082a9a038ac5503af9fc0c58b8c6bf193516c57a9",
+  "baseline": "V10 consent-coverage-dag-v2",
+  "candidate": "V11 same legal routes with guarded trace envelopes",
+  "grid": "3 withheld traces x 5 targets x 9 budgets x 2 consent flags",
+  "gate": "Under 25% initial stops, zero budget misses including 8s reserve, no permission changes. Report slow-prefix interruptions separately."
+}

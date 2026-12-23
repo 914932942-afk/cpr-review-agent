@@ -85,18 +85,22 @@ def prepare(profile=PROFILE, target=TARGET):
             sources.setdefault(file.relative_to(BASE).as_posix(), None)
     for file, expected in sources.items():
         override = profile / "overlay" / file
+        if profile.name == "v11" and not override.is_file():
+            override = ROOT / "profiles/v10/overlay" / file
         if not override.is_file():
             override = PROFILE / "overlay" / file
         install(override if override.is_file() else BASE / file, WORKSPACE / file, expected)
     for file, expected in ui["files"].items():
         source = PROFILE / "run_main.py" if file == "scripts/run_main.py" else ROOT / file
+        if (profile / "ui" / file).is_file():
+            source = profile / "ui" / file
         install(source, file, expected)
     install(profile / "integrity.json", "frontend/product-v2/integrity.json")
     install(profile / "guide.html", "docs/当前主线-演示与交付.html")
 
 
 def main(version="v9"):
-    if version not in {"v9", "v10"}:
+    if version not in {"v9", "v10", "v11"}:
         raise ValueError("Unknown runtime")
     target = ROOT / "data" / ("team-" + version)
     parser = argparse.ArgumentParser(description=f"Start CPR {version} with an isolated practice library.")

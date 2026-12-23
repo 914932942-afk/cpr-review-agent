@@ -2,17 +2,19 @@
 
 单视角 CPR 训练错误分析与智能体辅助复盘系统。支持真实视频分析、错误提示与证据、参考视频对照、助手解释与摘要、历史恢复和下次练习关注点。
 
-**默认分析版本为 V10，工作台默认启用 DeepSeek Flash。** 首次运行按下方步骤安装资源，在本机项目根目录的 `.env` 填入自己的 `DEEPSEEK_API_KEY`。离线可加 `-Offline`，视频识别仍在本机完成。
+**默认分析版本为 V11，工作台默认启用 DeepSeek Flash。** 首次运行按下方步骤安装资源，在本机项目根目录的 `.env` 填入自己的 `DEEPSEEK_API_KEY`。离线可加 `-Offline`，视频识别仍在本机完成。
 
 | 用途 | 安装后在仓库根目录执行 | 页面 |
 |---|---|---|
-| V10 主线，上传新视频 | `.\scripts\start.ps1` | [工作台](http://127.0.0.1:8013/) |
-| V10 Python 入口 | `.\.venv\Scripts\python.exe scripts\start_v10.py` | [工作台](http://127.0.0.1:8014/) |
+| V11 主线，上传新视频 | `.\scripts\start.ps1` | [工作台](http://127.0.0.1:8013/) |
+| V11 Python 入口 | `.\.venv\Scripts\python.exe scripts\start_v11.py` | [工作台](http://127.0.0.1:8014/) |
+| 回看 V10 记录 | `.\scripts\start.ps1 -V10 -Port 8017` | [V10 工作台](http://127.0.0.1:8017/) |
+| 试用评测（需先启动 V11） | 观察员单独打开，默认不记录 | [观察表](http://127.0.0.1:8013/study.html) |
 | 回看本机旧版 V9 记录 | `.\scripts\start.ps1 -V9 -Port 8015` | [V9 工作台](http://127.0.0.1:8015/) |
 | 仓库 V9 记录 | `.\.venv\Scripts\python.exe scripts\start_v9.py --port 8016` | [仓库 V9 工作台](http://127.0.0.1:8016/) |
 | 团队预置演示 D01 至 D03 | `.\scripts\start.ps1 -Previous` | [演示目录](http://127.0.0.1:8013/demo) |
 
-首次启动 V10 时校验并安装资源到 `data/team-v10`，复用仓库 V9 的公共代码及资源。五路局部复核在支持的 3840 × 2160 视频上启用，其他分辨率可以走基础识别。详见 [V10 验证记录](profiles/v10/README.md)。新旧版本练习库独立，旧记录保留在原版本。没有本机旧版指针时 `-V9` 打开仓库 V9。`-Previous` 只用于预置演示。
+首次启动 V11 时校验并安装资源到 `data/team-v11`，复用仓库 V9、V10 的公共代码及资源。五路局部复核在支持的 3840 × 2160 视频上启用，其他分辨率可以走基础识别。详见 [V11 验证记录](profiles/v11/README.md)。新旧版本练习库独立，旧记录保留在原版本。没有本机旧版指针时 `-V9` 打开仓库 V9。`-Previous` 只用于预置演示。
 
 运行 `.\scripts\start.ps1 -CheckOnly` 可验证安装而无需请求模型。Python 入口支持 `--check` 和 `--offline`。
 

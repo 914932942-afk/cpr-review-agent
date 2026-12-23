@@ -1,10 +1,10 @@
-param([int]$Port = 8013, [switch]$EnableDeepSeek, [switch]$Offline, [switch]$CheckOnly, [switch]$Previous, [switch]$V8, [switch]$V9)
+param([int]$Port = 8013, [switch]$EnableDeepSeek, [switch]$Offline, [switch]$CheckOnly, [switch]$Previous, [switch]$V8, [switch]$V9, [switch]$V10)
 $ErrorActionPreference = 'Stop'
 $taskRoot = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '..')).Path
 $taskPython = Join-Path $taskRoot '.venv\Scripts\python.exe'
 if (-not (Test-Path -LiteralPath $taskPython)) { throw 'Project web Python is missing' }
 Set-Location -LiteralPath $taskRoot
-if (($V8 -and $V9) -or ($Previous -and ($V8 -or $V9))) { throw 'Choose one of -Previous, -V8 or -V9' }
+if ((@($Previous, $V8, $V9, $V10) | Where-Object { $_ }).Count -gt 1) { throw 'Choose only one rollback profile' }
 if ($Offline -and $EnableDeepSeek) { throw 'Choose either -Offline or -EnableDeepSeek' }
 $taskMode = if ($Offline) { 'disabled' } else { 'deepseek' }
 $taskEntry = Join-Path $PSScriptRoot 'run_main.py'
@@ -15,7 +15,7 @@ try {
     # a legacy library; reports stay bound to the pipeline that produced them.
     $localV9 = $V9 -and (Test-Path -LiteralPath $activeProfile -PathType Leaf) -and ((Get-Content -LiteralPath $activeProfile -Raw).Trim() -eq 'local-review-v9')
     if (-not $Previous -and -not $V8 -and -not $localV9) {
-        $launcher = if ($V9) { 'start_v9.py' } else { 'start_v10.py' }
+        $launcher = if ($V9) { 'start_v9.py' } elseif ($V10) { 'start_v10.py' } else { 'start_v11.py' }
         $taskArguments = @((Join-Path $PSScriptRoot $launcher), '--port', $Port)
         if ($Offline) { $taskArguments += '--offline' }
         if ($CheckOnly) { $taskArguments += '--check' }

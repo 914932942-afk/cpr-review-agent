@@ -1,0 +1,50 @@
+{
+  "initial": {
+    "v10": {
+      "complete": 110,
+      "partial": 10,
+      "stopped": 150,
+      "interrupted": 0,
+      "over_budget": 0
+    },
+    "v11": {
+      "complete": 222,
+      "partial": 6,
+      "stopped": 42,
+      "interrupted": 0,
+      "over_budget": 0
+    }
+  },
+  "replan": {
+    "v10": {
+      "complete": 110,
+      "partial": 10,
+      "stopped": 150,
+      "interrupted": 0,
+      "over_budget": 0
+    },
+    "v11": {
+      "complete": 222,
+      "partial": 6,
+      "stopped": 42,
+      "interrupted": 0,
+      "over_budget": 0
+    }
+  },
+  "slow": {
+    "v10": {
+      "complete": 19,
+      "partial": 0,
+      "stopped": 37,
+      "interrupted": 0,
+      "over_budget": 0
+    },
+    "v11": {
+      "complete": 21,
+      "partial": 0,
+      "stopped": 33,
+      "interrupted": 2,
+      "over_budget": 0
+    }
+  }
+}
