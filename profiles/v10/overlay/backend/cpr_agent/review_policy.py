@@ -1,0 +1,133 @@
+"""Runtime-independent fusion rules. No file names, dataset annotations or LLM outputs."""
+
+from math import isfinite
+
+LABELS = (1, 2, 3, 4, 5, 6, 7, 8, 9, 11, 13)
+HEAD = "a3bdf78752decd527aafd9639c6a632a66ffa1e27b0dd192b4d40cb77fee2473"
+VERSION = "paired-roi-v2"
+CONSENSUS_HEAD = "b1921734b051fe59014252e235dd6bc96d11b53ce26dee182db3176e86ae2ffb"
+
+
+def local_features(header):
+    if not isinstance(header, dict) or header.get("version") != VERSION or header.get("head") != HEAD:
+        raise ValueError("LOCAL_HEAD_BINDING")
+    if header.get("status") in ("insufficient", "unsupported", "unavailable"):
+        if (
+            "scores" in header
+            or header.get("motion_scores") is not None
+            or "consensus" in header
+            or "consensus_head" in header
+        ):
+            raise ValueError("LOCAL_FALLBACK_HAS_SCORES")
+        return {}
+    s = header.get("scores")
+    if (
+        header.get("status") != "ready"
+        or header.get("labels") != list(LABELS)
+        or not isinstance(s, list)
+        or len(s) != len(LABELS)
+        or not all(type(x) in (int, float) and isfinite(x) for x in s)
+    ):
+        raise ValueError("LOCAL_INVALID_SCORES")
+    extras = {f"roi_{k}": x for k, x in zip(LABELS, s)}
+    motion = header.get("motion_scores")
+    if motion is not None:
+        if (
+            type(motion) is not list
+            or len(motion) != 3
+            or not all(type(x) in (int, float) and 0 <= x <= 1 for x in motion)
+        ):
+            raise ValueError("INVALID_MOTION_SCORES")
+        extras.update({f"motion_{k}": x for k, x in zip((6, 11, 13), motion)})
+    evidence = header.get("consensus")
+    if header.get("consensus_head") != CONSENSUS_HEAD or type(evidence) is not list or len(evidence) != 2:
+        raise ValueError("CONSENSUS_BINDING")
+    if any(
+        type(a) is not list
+        or len(a) != len(LABELS)
+        or any(type(v) not in (int, float) or not isfinite(v) for v in a)
+        for a in evidence
+    ):
+        raise ValueError("CONSENSUS_INVALID_SCORES")
+    for k, mean, minimum, base in zip(LABELS, *evidence, s):
+        if minimum > mean + 1e-6 or minimum > base + 1e-4:
+            raise ValueError("CONSENSUS_INCONSISTENT")
+        # Only labels 1..9 met minimum support and zero false positives on validation.
+        if k <= 9 and mean >= 0.55 and minimum >= 0.50:
+            extras[f"confirm_{k}"] = mean
+    return extras
+
+
+def original_changes(base, votes, extras, used, total):
+    scores = [extras.get(f"roi_{k}") for k in LABELS]
+    if all(v is None for v in scores) or not base or not total or total != used:
+        return {}
+    if not all(v is not None and isfinite(v) for v in scores):
+        raise ValueError("LOCAL_INCOMPLETE")
+    if not any(v >= (0.50 if k in votes else 0.70) for k, v in zip(LABELS, scores)):
+        return {}
+    result = {}
+    for k, s in zip(LABELS, scores):
+        threshold = 0.10 if k in base else 0.50 if k in votes else 0.70
+        if (k in base) != (s >= threshold):
+            result[k] = (max(0.0, min(1.0, s)), threshold)
+    # Only supplement nonempty decisions. A vetoed label cannot be restored.
+    candidates = [
+        (extras.get(f"motion_{k}", 0), k)
+        for k in (6, 11, 13)
+        if k not in base and k not in result and extras[f"roi_{k}"] >= 0.25
+    ]
+    if candidates and set(base).symmetric_difference(result):
+        evidence, label = max(candidates)
+        if 0.70 <= evidence <= 1:
+            result[label] = (evidence, 0.70)
+    return result
+
+
+def revise(base, votes, extras, used, total, skeleton):
+    from .consensus import extend
+
+    changes = original_changes(base, votes, extras, used, total)
+    return extend(changes, base, votes, extras, used, total, skeleton)
+
+
+def near_joint(sk, rgb):
+    """Require two near-positive branches for soft support, in their own score domains."""
+    return {k for k in sk.keys() & rgb.keys() if min(sk[k], rgb[k]) >= -0.05}
+
+
+def margins(branch):
+    return {r["original_label_id"]: r["uncalibrated_score"] - r["threshold"] for r in branch["scores"]}
+
+
+def check_local(raw, sk, rgb):
+    audit = raw["conflict_v1"]
+    base = audit["before_local"]
+    if (
+        any(type(i) is not int or i not in LABELS for i in base)
+        or sorted(set(base)) != base
+        or raw["local_review"] != rgb["local_review"]
+        or raw["rgb_audit"] != rgb["rgb_audit"]
+    ):
+        raise ValueError("LOCAL_INCONSISTENT_SOURCE")
+    votes = set(sk["predicted_original_label_ids"]) | set(rgb["predicted_original_label_ids"])
+    votes |= near_joint(margins(sk), margins(rgb))
+    quality = rgb["rgb_audit"]
+    changes = revise(
+        set(base),
+        votes,
+        local_features(rgb["local_review"]),
+        quality["frames"],
+        quality["requested_frames"],
+        {r["original_label_id"]: (r["uncalibrated_score"], r["threshold"]) for r in sk["scores"]},
+    )
+    if set(base) ^ changes.keys() != set(raw["predicted_original_label_ids"]):
+        raise ValueError("LOCAL_DECISION_MISMATCH")
+    by_id = {r["original_label_id"]: r for r in raw["scores"]}
+    for k, (s, t) in changes.items():
+        r = by_id[k]
+        if abs(r["uncalibrated_score"] - s) > 1e-6 or abs(r["threshold"] - t) > 1e-6:
+            raise ValueError("LOCAL_SCORE_MISMATCH")
+    flags = {f"switched_{k}": float(k in changes) for k in LABELS}
+    flags.update(local_features(rgb["local_review"]))
+    return flags

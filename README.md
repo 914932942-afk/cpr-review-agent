@@ -2,18 +2,19 @@
 
 单视角 CPR 训练错误分析与智能体辅助复盘系统。支持真实视频分析、错误提示与证据、参考视频对照、助手解释与摘要、历史恢复和下次练习关注点。
 
-**分析主线为 V9，界面源码位于 `frontend/product-v2/`。** 团队预置演示与 V9 共享中文界面，使用各自的分析配置和练习库。
+**默认分析版本为 V10，工作台默认启用 DeepSeek Flash。** 首次运行按下方步骤安装资源，在本机项目根目录的 `.env` 填入自己的 `DEEPSEEK_API_KEY`。离线可加 `-Offline`，视频识别仍在本机完成。
 
-**中文工作台默认启用 DeepSeek Flash。** 首次运行先按下方步骤安装资源，在本地 `.env` 填入自己的 `DEEPSEEK_API_KEY`。仓库不含真实密钥。仅在需要离线运行时使用下表中的离线参数。
+| 用途 | 安装后在仓库根目录执行 | 页面 |
+|---|---|---|
+| V10 主线，上传新视频 | `.\scripts\start.ps1` | [工作台](http://127.0.0.1:8013/) |
+| V10 Python 入口 | `.\.venv\Scripts\python.exe scripts\start_v10.py` | [工作台](http://127.0.0.1:8014/) |
+| 回看本机旧版 V9 记录 | `.\scripts\start.ps1 -V9 -Port 8015` | [V9 工作台](http://127.0.0.1:8015/) |
+| 仓库 V9 记录 | `.\.venv\Scripts\python.exe scripts\start_v9.py --port 8016` | [仓库 V9 工作台](http://127.0.0.1:8016/) |
+| 团队预置演示 D01 至 D03 | `.\scripts\start.ps1 -Previous` | [演示目录](http://127.0.0.1:8013/demo) |
 
-| 用途 | 安装后在仓库根目录执行 | 页面 | 离线参数 |
-|---|---|---|---|
-| V9 最新主线，上传新视频 | `.\.venv\Scripts\python.exe scripts\start_v9.py` | [工作台](http://127.0.0.1:8014/) | `--offline` |
-| 团队预置演示，复现 D01 至 D03 | `.\scripts\start.ps1 -Previous` | [演示目录](http://127.0.0.1:8013/demo) | `-Offline` |
+首次启动 V10 时校验并安装资源到 `data/team-v10`，复用仓库 V9 的公共代码及资源。五路局部复核在支持的 3840 × 2160 视频上启用，其他分辨率可以走基础识别。详见 [V10 验证记录](profiles/v10/README.md)。新旧版本练习库独立，旧记录保留在原版本。没有本机旧版指针时 `-V9` 打开仓库 V9。`-Previous` 只用于预置演示。
 
-V9 首次启动会核验并复制所需的公共资源到 `data/team-v9`，使用独立的练习库。可先运行 `.\.venv\Scripts\python.exe scripts\start_v9.py --check` 校验模型、界面和配置，不发起模型请求。V9 包含骨架轨迹处理、局部与时序复核、融合和置信度策略。详见 [V9 验证记录](experiments/m1_motion_review_v9/README.md)。旧演示记录与当时的模型版本绑定，不能作为 V9 的分析结果。
-
-已配置本机版本指针的开发环境仍通过 `.\scripts\start.ps1` 启动已安装的版本，保留本机历史和演示案例。全新克隆默认没有该指针。
+运行 `.\scripts\start.ps1 -CheckOnly` 可验证安装而无需请求模型。Python 入口支持 `--check` 和 `--offline`。
 
 ## 组员首次运行（Windows）
 
@@ -150,7 +151,7 @@ docs/                                    工程、算法与交接说明
 ```powershell
 .\.venv\Scripts\python.exe scripts/team_assets.py --verify-only
 .\scripts\start.ps1 -CheckOnly
-# 启动服务后：
+# 在 8013 端口启动 -Previous 预置演示后，检查其已有验收记录：
 .\.venv\Scripts\python.exe scripts/final_acceptance.py
 ```
 

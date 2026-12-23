@@ -24,9 +24,9 @@ def digest(path):
         return hashlib.file_digest(f, "sha256").hexdigest()
 
 
-def install(source, relative, expected=None):
-    dest = (TARGET / relative).resolve()
-    if not dest.is_relative_to(TARGET) or not source.resolve().is_relative_to(ROOT):
+def install_to(target, source, relative, expected=None):
+    dest = (target / relative).resolve()
+    if not dest.is_relative_to(target) or not source.resolve().is_relative_to(ROOT):
         raise ValueError(f"Unexpected install path: {relative}")
     if not source.is_file():
         raise FileNotFoundError(f"Missing {relative}. Complete scripts/setup_team.ps1 first.")
@@ -50,11 +50,14 @@ def install(source, relative, expected=None):
         copied.unlink(missing_ok=True)
 
 
-def prepare():
+def prepare(profile=PROFILE, target=TARGET):
     # Only copy declared model files and sources. Never copy .env, sessions or uploaded videos.
-    ui = json.loads((PROFILE / "integrity.json").read_bytes())
-    pipeline = json.loads((PROFILE / "pipeline-manifest.json").read_bytes())
-    install(PROFILE / "pipeline-manifest.json", WORKSPACE / PIPELINE, ui["analysis_pipeline_sha256"])
+    from functools import partial
+
+    install = partial(install_to, target)
+    ui = json.loads((profile / "integrity.json").read_bytes())
+    pipeline = json.loads((profile / "pipeline-manifest.json").read_bytes())
+    install(profile / "pipeline-manifest.json", WORKSPACE / PIPELINE, ui["analysis_pipeline_sha256"])
     install(BASE / BUNDLE, WORKSPACE / BUNDLE, pipeline["model_bundle_sha256"])
     bundle = json.loads((BASE / BUNDLE).read_bytes())
     install(
@@ -67,30 +70,43 @@ def prepare():
         for part in ("media", "manifest"):
             file = row[part + "_rel"]
             install(BASE / file, WORKSPACE / file, row[part + "_sha256"])
+    # Optional test fixture for isolated regression runs. It is never a user upload.
+    fixture = Path("fixtures/workflow-fixture.mp4")
+    if (BASE / fixture).is_file():
+        install(
+            BASE / fixture,
+            WORKSPACE / fixture,
+            "dd2780eaf8259f443956934abed1018fa2000e7f95750a480d07e244957512fa",
+        )
     sources = dict(bundle["pinned_sources_and_assets"])
     sources.update(pipeline["sources"])
     for folder in ("backend/cpr_agent", "scripts", "experiments"):
         for file in (BASE / folder).rglob("*.py"):
             sources.setdefault(file.relative_to(BASE).as_posix(), None)
     for file, expected in sources.items():
-        override = PROFILE / "overlay" / file
+        override = profile / "overlay" / file
+        if not override.is_file():
+            override = PROFILE / "overlay" / file
         install(override if override.is_file() else BASE / file, WORKSPACE / file, expected)
     for file, expected in ui["files"].items():
         source = PROFILE / "run_main.py" if file == "scripts/run_main.py" else ROOT / file
         install(source, file, expected)
-    install(PROFILE / "integrity.json", "frontend/product-v2/integrity.json")
-    install(PROFILE / "guide.html", "docs/当前主线-演示与交付.html")
+    install(profile / "integrity.json", "frontend/product-v2/integrity.json")
+    install(profile / "guide.html", "docs/当前主线-演示与交付.html")
 
 
-if __name__ == "__main__":
-    parser = argparse.ArgumentParser(description=__doc__)
+def main(version="v9"):
+    if version not in {"v9", "v10"}:
+        raise ValueError("Unknown runtime")
+    target = ROOT / "data" / ("team-" + version)
+    parser = argparse.ArgumentParser(description=f"Start CPR {version} with an isolated practice library.")
     parser.add_argument("--port", type=int, default=8014)
     parser.add_argument("--offline", action="store_true")
     parser.add_argument("--check", action="store_true")
     args = parser.parse_args()
-    if TARGET.resolve() != TARGET:
-        raise SystemExit("Refusing a redirected V9 installation")
-    prepare()
+    if target.resolve() != target:
+        raise SystemExit("Refusing a redirected installation")
+    prepare(ROOT / "profiles" / version, target)
     sys.path.insert(0, str(BASE / "backend"))
     from cpr_agent.config import read_environment
 
@@ -110,4 +126,8 @@ if __name__ == "__main__":
     ]
     if args.check:
         cmd.append("--check")
-    sys.exit(subprocess.call(cmd, cwd=TARGET, env=env))
+    sys.exit(subprocess.call(cmd, cwd=target, env=env))
+
+
+if __name__ == "__main__":
+    main()

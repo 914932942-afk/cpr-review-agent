@@ -1,17 +1,29 @@
-param([int]$Port = 8013, [switch]$EnableDeepSeek, [switch]$Offline, [switch]$CheckOnly, [switch]$Previous, [switch]$V8)
+param([int]$Port = 8013, [switch]$EnableDeepSeek, [switch]$Offline, [switch]$CheckOnly, [switch]$Previous, [switch]$V8, [switch]$V9)
 $ErrorActionPreference = 'Stop'
 $taskRoot = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '..')).Path
 $taskPython = Join-Path $taskRoot '.venv\Scripts\python.exe'
 if (-not (Test-Path -LiteralPath $taskPython)) { throw 'Project web Python is missing' }
 Set-Location -LiteralPath $taskRoot
-if ($V8 -and $Previous) { throw 'Choose either -Previous or -V8' }
+if (($V8 -and $V9) -or ($Previous -and ($V8 -or $V9))) { throw 'Choose one of -Previous, -V8 or -V9' }
 if ($Offline -and $EnableDeepSeek) { throw 'Choose either -Offline or -EnableDeepSeek' }
 $taskMode = if ($Offline) { 'disabled' } else { 'deepseek' }
 $taskEntry = Join-Path $PSScriptRoot 'run_main.py'
 $activeProfile = Join-Path $taskRoot 'data/active-local-review.txt'
 $previousProviderFile = $env:CPR_LOCAL_PROVIDER_FILE
 try {
-    if ($V8 -or (-not $Previous -and (Test-Path -LiteralPath $activeProfile -PathType Leaf))) {
+    # Use the repository profile by default. Only an explicit rollback can open
+    # a legacy library; reports stay bound to the pipeline that produced them.
+    $localV9 = $V9 -and (Test-Path -LiteralPath $activeProfile -PathType Leaf) -and ((Get-Content -LiteralPath $activeProfile -Raw).Trim() -eq 'local-review-v9')
+    if (-not $Previous -and -not $V8 -and -not $localV9) {
+        $launcher = if ($V9) { 'start_v9.py' } else { 'start_v10.py' }
+        $taskArguments = @((Join-Path $PSScriptRoot $launcher), '--port', $Port)
+        if ($Offline) { $taskArguments += '--offline' }
+        if ($CheckOnly) { $taskArguments += '--check' }
+        & $taskPython @taskArguments
+        if ($LASTEXITCODE -ne 0) { throw 'CPR mainline failed startup or preflight' }
+        return
+    }
+    if ($V8 -or $localV9) {
         $taskRevision = if ($V8) { 'local-review-v8' } else { (Get-Content -LiteralPath $activeProfile -Raw).Trim() }
         if ($taskRevision -notin @('local-review-v8','local-review-v9')) { throw 'Unrecognised local release' }
         $profileRoot = [IO.Path]::GetFullPath((Join-Path $taskRoot '../../CPR_M1_Stream/refine/head/finalv8'))
