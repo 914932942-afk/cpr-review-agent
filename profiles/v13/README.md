@@ -1,6 +1,6 @@
 # V13 · 轻量 RGB 复盘
 
-本版本将 Xiaoyu Li 的 [M5 分支](../../experiments/m5_lightweight/README.md) 接入现有工作台。默认入口仍运行 V12。两版使用独立的练习库和管线指纹，比较结果时请在两边上传同一段录像。
+本版本将 Xiaoyu Li 的 [M5 分支](../../experiments/m5_lightweight/README.md) 接入现有工作台。默认入口现为 [V14](../v14/README.md)，本页记录 V13 试用版。两版使用独立的练习库和管线指纹，比较结果时请在两边上传同一段录像。
 
 ## 使用
 
@@ -11,7 +11,7 @@
 .\scripts\start.ps1 -Mobile -Port 8019
 ```
 
-安装程序只读取指定权重并校验 SHA-256，保存到 `data/m5-mobile`。后续只执行第二行，访问 [轻量工作台](http://127.0.0.1:8019/)。DeepSeek Flash 默认启用，离线可加 `-Offline`。用 `.\scripts\start.ps1` 回到 V12。模型、录像和密钥均未提交。
+安装程序只读取指定权重并校验 SHA-256，保存到 `data/m5-mobile`。后续只执行第二行，访问 [轻量工作台](http://127.0.0.1:8019/)。DeepSeek Flash 默认启用，离线可加 `-Offline`。用 `.\scripts\start.ps1 -V12` 回到 V12。模型、录像和密钥均未提交。
 
 ## 分工与约束
 

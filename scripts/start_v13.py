@@ -12,9 +12,9 @@ from start_v9 import ROOT, main
 WEIGHT = "data/m5-mobile/student_m0_578_5c.pt"
 
 
-def install_weights(source):
+def install_weights(source, version="v13"):
     target = ROOT / WEIGHT
-    manifest = json.loads((ROOT / "profiles/v13/pipeline-manifest.json").read_bytes())
+    manifest = json.loads((ROOT / "profiles" / version / "pipeline-manifest.json").read_bytes())
     expected = manifest["sources"][WEIGHT]
     if source is None:
         if not target.is_file() or hashlib.sha256(target.read_bytes()).hexdigest() != expected:
@@ -42,11 +42,15 @@ def install_weights(source):
         temp.unlink(missing_ok=True)
 
 
-if __name__ == "__main__":
+def launch(version):
     parser = argparse.ArgumentParser(add_help=False, allow_abbrev=False)
     parser.add_argument("--weights", type=Path)
     args, rest = parser.parse_known_args()
     if not {"-h", "--help"}.intersection(rest):
-        install_weights(args.weights)
+        install_weights(args.weights, version)
     sys.argv[1:] = rest
-    main("v13")
+    main(version)
+
+
+if __name__ == "__main__":
+    launch("v13")

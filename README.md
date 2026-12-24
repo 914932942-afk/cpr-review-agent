@@ -2,21 +2,22 @@
 
 单视角 CPR 训练错误分析与智能体辅助复盘系统。支持真实视频分析、错误提示与证据、参考视频对照、助手解释与摘要、历史恢复和下次练习关注点。
 
-**默认分析版本为 V12，工作台默认启用 DeepSeek Flash。** 首次运行按下方步骤安装资源，在本机项目根目录的 `.env` 填入自己的 `DEEPSEEK_API_KEY`。离线可加 `-Offline`，视频识别仍在本机完成。
+**默认分析版本为 V14（需安装 M5 交接权重），工作台默认启用 DeepSeek Flash。** 首次运行按下方步骤安装资源，在本机项目根目录的 `.env` 填入自己的 `DEEPSEEK_API_KEY`。离线可加 `-Offline`，视频识别仍在本机完成。
 
 | 用途 | 安装后在仓库根目录执行 | 页面 |
 |---|---|---|
-| V12 主线，上传新视频 | `.\scripts\start.ps1` | [工作台](http://127.0.0.1:8013/) |
-| V12 Python 入口 | `.\.venv\Scripts\python.exe scripts\start_v12.py` | [工作台](http://127.0.0.1:8014/) |
+| V14 主线，上传新视频 | `.\scripts\start.ps1` | [工作台](http://127.0.0.1:8013/) |
+| V14 Python 入口 | `.\.venv\Scripts\python.exe scripts\start_v14.py` | [工作台](http://127.0.0.1:8014/) |
 | [V13 轻量 M5 试用（另装组员权重）](profiles/v13/README.md) | `.\scripts\start.ps1 -Mobile -Port 8019` | [轻量工作台](http://127.0.0.1:8019/) |
+| 回看 V12 记录 | `.\scripts\start.ps1 -V12 -Port 8012` | [V12 工作台](http://127.0.0.1:8012/) |
 | 回看 V11 记录 | `.\scripts\start.ps1 -V11 -Port 8018` | [V11 工作台](http://127.0.0.1:8018/) |
 | 回看 V10 记录 | `.\scripts\start.ps1 -V10 -Port 8017` | [V10 工作台](http://127.0.0.1:8017/) |
-| 试用评测（需先启动 V12） | 观察员单独打开，默认不记录 | [观察表](http://127.0.0.1:8013/study.html) |
+| 试用评测（需先启动 V14） | 观察员单独打开，默认不记录 | [观察表](http://127.0.0.1:8013/study.html) |
 | 回看本机旧版 V9 记录 | `.\scripts\start.ps1 -V9 -Port 8015` | [V9 工作台](http://127.0.0.1:8015/) |
 | 仓库 V9 记录 | `.\.venv\Scripts\python.exe scripts\start_v9.py --port 8016` | [仓库 V9 工作台](http://127.0.0.1:8016/) |
 | 团队预置演示 D01 至 D03 | `.\scripts\start.ps1 -Previous` | [演示目录](http://127.0.0.1:8013/demo) |
 
-首次启动 V12 时校验并安装资源到 `data/team-v12`，复用仓库 V9、V10、V11 的公共代码及资源。五路局部复核支持 3840 × 2160、1920 × 1080 和 1280 × 720 横屏录像。后两种分辨率只补证，不以局部证据删除原判。其他尺寸走基础识别。详见 [V12 验证记录](profiles/v12/README.md)。新旧版本练习库独立，旧记录保留在原版本。没有本机旧版指针时 `-V9` 打开仓库 V9。`-Previous` 只用于预置演示。
+首次启动 V14 时校验并安装资源到 `data/team-v14`，复用 V9 至 V13 的公共代码及资源。五路局部复核支持 3840 × 2160、1920 × 1080 和 1280 × 720 横屏录像。后两种分辨率只补证，不以局部证据删除原判。其他尺寸走基础识别。详见 [V14 实验与边界](profiles/v14/README.md)。新旧版本练习库独立，旧记录保留在原版本。没有本机旧版指针时 `-V9` 打开仓库 V9。`-Previous` 只用于预置演示。
 
 运行 `.\scripts\start.ps1 -CheckOnly` 可验证安装而无需请求模型。Python 入口支持 `--check` 和 `--offline`。
 
@@ -36,27 +37,37 @@ cd cpr-review-agent
 
 ### 2. 一次安装
 
+V14 需要 Xiaoyu Li 的 M5 权重。原团队 Release 未包含该文件。下方命令中的路径请替换为组内交接 ZIP 或其中的 `student_m0_578_5c.pt`。已有 V13 权重时可直接启动。只有旧资源包时可先不传 `-MobileWeights`，通过 `.\scripts\start.ps1 -V12` 运行原版。
+
 ```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\setup_team.ps1 -InstallGPU
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\setup_team.ps1 -InstallGPU -MobileWeights 'D:\handover\M5_轻量模型_交接(1).zip'
 ```
 
 脚本建立 Web 环境 `.venv` 和 GPU 环境 `.venv-ml`，下载本仓库 Release 冻结资源包并校验 SHA256，恢复模型、公开视频、参考目录和演示记录，生成不含真实 key 的本地 `.env`，检查主线完整性。
 
-有兼容 GPU Python 环境时可复用：
+有兼容 GPU Python 环境时可复用，首次配置同样需传入交接文件：
 
 ```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\setup_team.ps1 -MLPython 'C:\你的环境\python.exe'
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\setup_team.ps1 -MLPython 'C:\你的环境\python.exe' -MobileWeights 'D:\handover\M5_轻量模型_交接(1).zip'
 ```
 
 **自动下载失败或受到 GitHub API 限流：** 打开 [Release 资源页](https://github.com/914932942-afk/cpr-review-agent/releases/tag/team-demo-v1)，直接下载 `cpr-team-assets-v1.zip`，再运行（不用手动解压）：
 
 ```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\setup_team.ps1 -InstallGPU -AssetsZip 'C:\Downloads\cpr-team-assets-v1.zip'
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\setup_team.ps1 -InstallGPU -AssetsZip 'C:\Downloads\cpr-team-assets-v1.zip' -MobileWeights 'D:\handover\M5_轻量模型_交接(1).zip'
 ```
 
 资源包适用于全新 clone。遇到已有且内容不同的本地数据会停止，以保护练习记录；已有 `.env` 会保留，请自行确认 `CPR_ML_PYTHON` 指向本机 ML Python。
 
-### 3. 启动预置演示
+### 3. 启动新视频复盘
+
+在项目根目录的 `.env` 中配置 `DEEPSEEK_API_KEY` 后运行下列命令。使用离线模式时加 `-Offline`。如果从 V12 升级，先按 [V14 安装步骤](profiles/v14/README.md) 导入权重。
+
+```powershell
+.\scripts\start.ps1
+```
+
+### 4. 启动预置演示
 
 先在仓库根目录的 `.env` 中填写 `DEEPSEEK_API_KEY`。使用离线演示时，给下面的命令加上 `-Offline`。
 

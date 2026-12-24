@@ -1,10 +1,10 @@
-param([int]$Port = 8013, [switch]$EnableDeepSeek, [switch]$Offline, [switch]$CheckOnly, [switch]$Previous, [switch]$V8, [switch]$V9, [switch]$V10, [switch]$V11, [switch]$Mobile)
+param([int]$Port = 8013, [switch]$EnableDeepSeek, [switch]$Offline, [switch]$CheckOnly, [switch]$Previous, [switch]$V8, [switch]$V9, [switch]$V10, [switch]$V11, [switch]$Mobile, [switch]$V12)
 $ErrorActionPreference = 'Stop'
 $taskRoot = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '..')).Path
 $taskPython = Join-Path $taskRoot '.venv\Scripts\python.exe'
 if (-not (Test-Path -LiteralPath $taskPython)) { throw 'Project web Python is missing' }
 Set-Location -LiteralPath $taskRoot
-if ((@($Previous, $V8, $V9, $V10, $V11, $Mobile) | Where-Object { $_ }).Count -gt 1) { throw 'Choose only one runtime profile' }
+if ((@($Previous, $V8, $V9, $V10, $V11, $Mobile, $V12) | Where-Object { $_ }).Count -gt 1) { throw 'Choose only one runtime profile' }
 if ($Offline -and $EnableDeepSeek) { throw 'Choose either -Offline or -EnableDeepSeek' }
 $taskMode = if ($Offline) { 'disabled' } else { 'deepseek' }
 $taskEntry = Join-Path $PSScriptRoot 'run_main.py'
@@ -15,7 +15,12 @@ try {
     # a legacy library; reports stay bound to the pipeline that produced them.
     $localV9 = $V9 -and (Test-Path -LiteralPath $activeProfile -PathType Leaf) -and ((Get-Content -LiteralPath $activeProfile -Raw).Trim() -eq 'local-review-v9')
     if (-not $Previous -and -not $V8 -and -not $localV9) {
-        $launcher = if ($Mobile) { 'start_v13.py' } elseif ($V9) { 'start_v9.py' } elseif ($V10) { 'start_v10.py' } elseif ($V11) { 'start_v11.py' } else { 'start_v12.py' }
+        $launcher = if ($Mobile) { 'start_v13.py' }
+        elseif ($V9) { 'start_v9.py' }
+        elseif ($V10) { 'start_v10.py' }
+        elseif ($V11) { 'start_v11.py' }
+        elseif ($V12) { 'start_v12.py' }
+        else { 'start_v14.py' }
         $taskArguments = @((Join-Path $PSScriptRoot $launcher), '--port', $Port)
         if ($Offline) { $taskArguments += '--offline' }
         if ($CheckOnly) { $taskArguments += '--check' }

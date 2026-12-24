@@ -2,7 +2,8 @@ param(
     [string]$MLPython = '',
     [string]$AssetsZip = '',
     [string]$Python = '',
-    [switch]$InstallGPU
+    [switch]$InstallGPU,
+    [string]$MobileWeights = ''
 )
 $ErrorActionPreference = 'Stop'
 $taskRoot = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '..')).Path
@@ -36,7 +37,7 @@ if ($InstallGPU) {
 }
 if (-not $MLPython) { throw 'Use -InstallGPU or pass -MLPython with an existing compatible environment.' }
 $taskML = (Resolve-Path -LiteralPath $MLPython).Path
-& $taskML -c "import torch,cv2,numpy,ultralytics,transformers; assert torch.cuda.is_available(), 'CUDA GPU is required for new video analysis'; print('CUDA:',torch.cuda.get_device_name(0))"
+& $taskML -c "import torch,torchvision,cv2,numpy,ultralytics,transformers; assert torch.cuda.is_available(), 'CUDA GPU is required for new video analysis'; print('CUDA:',torch.cuda.get_device_name(0))"
 if ($LASTEXITCODE -ne 0) { throw 'ML runtime is not ready.' }
 $taskEnv = Join-Path $taskRoot '.env'
 if (-not (Test-Path -LiteralPath $taskEnv)) {
@@ -47,7 +48,17 @@ if (-not (Test-Path -LiteralPath $taskEnv)) {
 }
 & $taskWeb scripts/run_main.py --check --mode disabled
 if ($LASTEXITCODE -ne 0) { throw 'Previous demo integrity check failed.' }
-& $taskWeb scripts/start_v12.py --check --offline
+$mobileFile = Join-Path $taskRoot 'data/m5-mobile/student_m0_578_5c.pt'
+if ($MobileWeights) {
+    & $taskWeb scripts/start_v14.py --weights $MobileWeights --check --offline
+} elseif (Test-Path -LiteralPath $mobileFile) {
+    & $taskWeb scripts/start_v14.py --check --offline
+} else {
+    & $taskWeb scripts/start_v12.py --check --offline
+    if ($LASTEXITCODE -ne 0) { throw 'V12 compatibility check failed.' }
+    Write-Warning 'V14 weights not installed. Use scripts/start_v14.py --weights with the handover ZIP or PT. Run .\scripts\start.ps1 -V12 for the previous version.'
+    return
+}
 if ($LASTEXITCODE -ne 0) { throw 'Mainline integrity check failed.' }
 Write-Host 'Ready: set DEEPSEEK_API_KEY in .env and run .\scripts\start.ps1, or run .\scripts\start.ps1 -Offline'
 Write-Host 'Workspace: http://127.0.0.1:8013/'
