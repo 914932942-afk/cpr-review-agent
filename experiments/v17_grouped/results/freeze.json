@@ -1,0 +1,19 @@
+{
+  "training": "202a863a5909ee6166b94867b2dee4de73ac5acd231e440a5af77bdbe288cac9",
+  "manifest": "a01b35f051deb7a48d079093944e370dfcca862c566973cff3f7388e94ef8b43",
+  "weights": "ab81cacb3e9f6f5164cc287ec35351a1e9d0c5b235bf3df280322f9051c09b04",
+  "code": {
+    "prepare.py": "d78bf377fdb9de85de4ca78e43b7a3c97043467ec2212a8ab471518c5052dc49",
+    "model.py": "a6dd7d90f999f4135927ca18ae18a7a318e45cfbea47b56a7e911655dc769778",
+    "evaluate.py": "0ed0dcf6ffe6a718066ce84bf0adf2eb5d3f616ea657ee78472a9199658449b4"
+  },
+  "threshold": 0.45,
+  "primary": "linear2",
+  "baseline": "joint",
+  "ablation": "linear4",
+  "validation": [
+    "S1",
+    "supp"
+  ],
+  "blind_test_count": 0
+}

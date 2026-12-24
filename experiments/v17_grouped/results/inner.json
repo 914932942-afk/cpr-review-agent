@@ -1,0 +1,89 @@
+{
+  "repeat": {
+    "joint": {
+      "n": 132,
+      "exact": 132,
+      "tp": 121,
+      "fp": 0,
+      "fn": 0,
+      "normal_fp": 0,
+      "micro_f1": 1.0
+    },
+    "linear4": {
+      "n": 132,
+      "exact": 132,
+      "tp": 121,
+      "fp": 0,
+      "fn": 0,
+      "normal_fp": 0,
+      "micro_f1": 1.0
+    },
+    "linear2": {
+      "n": 132,
+      "exact": 132,
+      "tp": 121,
+      "fp": 0,
+      "fn": 0,
+      "normal_fp": 0,
+      "micro_f1": 1.0
+    }
+  },
+  "few": {
+    "joint": {
+      "n": 132,
+      "exact": 126,
+      "tp": 115,
+      "fp": 0,
+      "fn": 6,
+      "normal_fp": 0,
+      "micro_f1": 0.974576
+    },
+    "linear4": {
+      "n": 132,
+      "exact": 127,
+      "tp": 116,
+      "fp": 0,
+      "fn": 5,
+      "normal_fp": 0,
+      "micro_f1": 0.978903
+    },
+    "linear2": {
+      "n": 132,
+      "exact": 127,
+      "tp": 116,
+      "fp": 0,
+      "fn": 5,
+      "normal_fp": 0,
+      "micro_f1": 0.978903
+    }
+  },
+  "shift": {
+    "joint": {
+      "n": 132,
+      "exact": 126,
+      "tp": 115,
+      "fp": 0,
+      "fn": 6,
+      "normal_fp": 0,
+      "micro_f1": 0.974576
+    },
+    "linear4": {
+      "n": 132,
+      "exact": 132,
+      "tp": 121,
+      "fp": 0,
+      "fn": 0,
+      "normal_fp": 0,
+      "micro_f1": 1.0
+    },
+    "linear2": {
+      "n": 132,
+      "exact": 132,
+      "tp": 121,
+      "fp": 0,
+      "fn": 0,
+      "normal_fp": 0,
+      "micro_f1": 1.0
+    }
+  }
+}

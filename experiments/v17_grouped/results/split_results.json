@@ -1,0 +1,426 @@
+{
+  "same_view_pool": {
+    "posture": {
+      "n": 480,
+      "exact": 452,
+      "tp": 409,
+      "fp": 3,
+      "fn": 27,
+      "normal_fp": 1,
+      "micro_f1": 0.964623
+    },
+    "geometry": {
+      "n": 480,
+      "exact": 454,
+      "tp": 411,
+      "fp": 3,
+      "fn": 25,
+      "normal_fp": 1,
+      "micro_f1": 0.967059
+    },
+    "specialist": {
+      "n": 480,
+      "exact": 459,
+      "tp": 415,
+      "fp": 2,
+      "fn": 21,
+      "normal_fp": 0,
+      "micro_f1": 0.973036
+    },
+    "tempo_only": {
+      "n": 480,
+      "exact": 457,
+      "tp": 413,
+      "fp": 2,
+      "fn": 23,
+      "normal_fp": 0,
+      "micro_f1": 0.970623
+    },
+    "frequency": {
+      "posture": {
+        "n": 480,
+        "exact": 475,
+        "tp": 40,
+        "fp": 1,
+        "fn": 4,
+        "normal_fp": 1,
+        "micro_f1": 0.941176
+      },
+      "tempo_only": {
+        "n": 480,
+        "exact": 480,
+        "tp": 44,
+        "fp": 0,
+        "fn": 0,
+        "normal_fp": 0,
+        "micro_f1": 1.0
+      }
+    },
+    "by_camera": {
+      "ch0": {
+        "posture": {
+          "n": 120,
+          "exact": 110,
+          "tp": 100,
+          "fp": 1,
+          "fn": 9,
+          "normal_fp": 1,
+          "micro_f1": 0.952381
+        },
+        "geometry": {
+          "n": 120,
+          "exact": 112,
+          "tp": 102,
+          "fp": 2,
+          "fn": 7,
+          "normal_fp": 1,
+          "micro_f1": 0.957746
+        },
+        "specialist": {
+          "n": 120,
+          "exact": 113,
+          "tp": 102,
+          "fp": 1,
+          "fn": 7,
+          "normal_fp": 0,
+          "micro_f1": 0.962264
+        },
+        "tempo_only": {
+          "n": 120,
+          "exact": 111,
+          "tp": 100,
+          "fp": 0,
+          "fn": 9,
+          "normal_fp": 0,
+          "micro_f1": 0.956938
+        }
+      },
+      "ch1": {
+        "posture": {
+          "n": 120,
+          "exact": 112,
+          "tp": 101,
+          "fp": 1,
+          "fn": 8,
+          "normal_fp": 0,
+          "micro_f1": 0.957346
+        },
+        "geometry": {
+          "n": 120,
+          "exact": 113,
+          "tp": 102,
+          "fp": 0,
+          "fn": 7,
+          "normal_fp": 0,
+          "micro_f1": 0.966825
+        },
+        "specialist": {
+          "n": 120,
+          "exact": 117,
+          "tp": 106,
+          "fp": 0,
+          "fn": 3,
+          "normal_fp": 0,
+          "micro_f1": 0.986047
+        },
+        "tempo_only": {
+          "n": 120,
+          "exact": 115,
+          "tp": 104,
+          "fp": 1,
+          "fn": 5,
+          "normal_fp": 0,
+          "micro_f1": 0.971963
+        }
+      },
+      "ch2": {
+        "posture": {
+          "n": 120,
+          "exact": 119,
+          "tp": 108,
+          "fp": 0,
+          "fn": 1,
+          "normal_fp": 0,
+          "micro_f1": 0.995392
+        },
+        "geometry": {
+          "n": 120,
+          "exact": 119,
+          "tp": 108,
+          "fp": 0,
+          "fn": 1,
+          "normal_fp": 0,
+          "micro_f1": 0.995392
+        },
+        "specialist": {
+          "n": 120,
+          "exact": 119,
+          "tp": 108,
+          "fp": 0,
+          "fn": 1,
+          "normal_fp": 0,
+          "micro_f1": 0.995392
+        },
+        "tempo_only": {
+          "n": 120,
+          "exact": 120,
+          "tp": 109,
+          "fp": 0,
+          "fn": 0,
+          "normal_fp": 0,
+          "micro_f1": 1.0
+        }
+      },
+      "ch3": {
+        "posture": {
+          "n": 120,
+          "exact": 111,
+          "tp": 100,
+          "fp": 1,
+          "fn": 9,
+          "normal_fp": 0,
+          "micro_f1": 0.952381
+        },
+        "geometry": {
+          "n": 120,
+          "exact": 110,
+          "tp": 99,
+          "fp": 1,
+          "fn": 10,
+          "normal_fp": 0,
+          "micro_f1": 0.947368
+        },
+        "specialist": {
+          "n": 120,
+          "exact": 110,
+          "tp": 99,
+          "fp": 1,
+          "fn": 10,
+          "normal_fp": 0,
+          "micro_f1": 0.947368
+        },
+        "tempo_only": {
+          "n": 120,
+          "exact": 111,
+          "tp": 100,
+          "fp": 1,
+          "fn": 9,
+          "normal_fp": 0,
+          "micro_f1": 0.952381
+        }
+      }
+    }
+  },
+  "new_angle": {
+    "posture": {
+      "n": 480,
+      "exact": 127,
+      "tp": 84,
+      "fp": 28,
+      "fn": 352,
+      "normal_fp": 1,
+      "micro_f1": 0.306569
+    },
+    "geometry": {
+      "n": 480,
+      "exact": 142,
+      "tp": 100,
+      "fp": 39,
+      "fn": 336,
+      "normal_fp": 2,
+      "micro_f1": 0.347826
+    },
+    "specialist": {
+      "n": 480,
+      "exact": 176,
+      "tp": 140,
+      "fp": 35,
+      "fn": 296,
+      "normal_fp": 2,
+      "micro_f1": 0.458265
+    },
+    "tempo_only": {
+      "n": 480,
+      "exact": 165,
+      "tp": 128,
+      "fp": 22,
+      "fn": 308,
+      "normal_fp": 1,
+      "micro_f1": 0.43686
+    },
+    "frequency": {
+      "posture": {
+        "n": 480,
+        "exact": 430,
+        "tp": 0,
+        "fp": 6,
+        "fn": 44,
+        "normal_fp": 6,
+        "micro_f1": 0.0
+      },
+      "tempo_only": {
+        "n": 480,
+        "exact": 480,
+        "tp": 44,
+        "fp": 0,
+        "fn": 0,
+        "normal_fp": 0,
+        "micro_f1": 1.0
+      }
+    },
+    "by_camera": {
+      "ch0": {
+        "posture": {
+          "n": 120,
+          "exact": 30,
+          "tp": 19,
+          "fp": 6,
+          "fn": 90,
+          "normal_fp": 0,
+          "micro_f1": 0.283582
+        },
+        "geometry": {
+          "n": 120,
+          "exact": 44,
+          "tp": 33,
+          "fp": 4,
+          "fn": 76,
+          "normal_fp": 0,
+          "micro_f1": 0.452055
+        },
+        "specialist": {
+          "n": 120,
+          "exact": 51,
+          "tp": 40,
+          "fp": 0,
+          "fn": 69,
+          "normal_fp": 0,
+          "micro_f1": 0.536913
+        },
+        "tempo_only": {
+          "n": 120,
+          "exact": 41,
+          "tp": 30,
+          "fp": 0,
+          "fn": 79,
+          "normal_fp": 0,
+          "micro_f1": 0.431655
+        }
+      },
+      "ch1": {
+        "posture": {
+          "n": 120,
+          "exact": 29,
+          "tp": 19,
+          "fp": 8,
+          "fn": 90,
+          "normal_fp": 1,
+          "micro_f1": 0.279412
+        },
+        "geometry": {
+          "n": 120,
+          "exact": 29,
+          "tp": 18,
+          "fp": 9,
+          "fn": 91,
+          "normal_fp": 0,
+          "micro_f1": 0.264706
+        },
+        "specialist": {
+          "n": 120,
+          "exact": 34,
+          "tp": 29,
+          "fp": 9,
+          "fn": 80,
+          "normal_fp": 0,
+          "micro_f1": 0.394558
+        },
+        "tempo_only": {
+          "n": 120,
+          "exact": 35,
+          "tp": 30,
+          "fp": 8,
+          "fn": 79,
+          "normal_fp": 1,
+          "micro_f1": 0.408163
+        }
+      },
+      "ch2": {
+        "posture": {
+          "n": 120,
+          "exact": 40,
+          "tp": 29,
+          "fp": 0,
+          "fn": 80,
+          "normal_fp": 0,
+          "micro_f1": 0.42029
+        },
+        "geometry": {
+          "n": 120,
+          "exact": 50,
+          "tp": 40,
+          "fp": 2,
+          "fn": 69,
+          "normal_fp": 1,
+          "micro_f1": 0.529801
+        },
+        "specialist": {
+          "n": 120,
+          "exact": 61,
+          "tp": 51,
+          "fp": 2,
+          "fn": 58,
+          "normal_fp": 1,
+          "micro_f1": 0.62963
+        },
+        "tempo_only": {
+          "n": 120,
+          "exact": 51,
+          "tp": 40,
+          "fp": 0,
+          "fn": 69,
+          "normal_fp": 0,
+          "micro_f1": 0.536913
+        }
+      },
+      "ch3": {
+        "posture": {
+          "n": 120,
+          "exact": 28,
+          "tp": 17,
+          "fp": 14,
+          "fn": 92,
+          "normal_fp": 0,
+          "micro_f1": 0.242857
+        },
+        "geometry": {
+          "n": 120,
+          "exact": 19,
+          "tp": 9,
+          "fp": 24,
+          "fn": 100,
+          "normal_fp": 1,
+          "micro_f1": 0.126761
+        },
+        "specialist": {
+          "n": 120,
+          "exact": 30,
+          "tp": 20,
+          "fp": 24,
+          "fn": 89,
+          "normal_fp": 1,
+          "micro_f1": 0.261438
+        },
+        "tempo_only": {
+          "n": 120,
+          "exact": 38,
+          "tp": 28,
+          "fp": 14,
+          "fn": 81,
+          "normal_fp": 0,
+          "micro_f1": 0.370861
+        }
+      }
+    }
+  }
+}

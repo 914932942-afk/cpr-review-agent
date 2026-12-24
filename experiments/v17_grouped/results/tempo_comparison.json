@@ -1,0 +1,134 @@
+{
+  "motion140": {
+    "S1": {
+      "n": 440,
+      "exact": 429,
+      "tp": 34,
+      "fp": 1,
+      "fn": 10,
+      "micro_f1": 0.860759,
+      "deferred": 0,
+      "deferred_positive": 0
+    },
+    "supp": {
+      "n": 87,
+      "exact": 82,
+      "tp": 6,
+      "fp": 3,
+      "fn": 2,
+      "micro_f1": 0.705882,
+      "deferred": 5,
+      "deferred_positive": 0
+    },
+    "development": {
+      "n": 527,
+      "exact": 511,
+      "tp": 40,
+      "fp": 4,
+      "fn": 12,
+      "micro_f1": 0.833333,
+      "unique_takes": 133,
+      "positive_takes": 13,
+      "takes_with_errors": 15
+    },
+    "S0_new_view": {
+      "n": 468,
+      "exact": 455,
+      "tp": 33,
+      "fp": 2,
+      "fn": 11,
+      "micro_f1": 0.835443,
+      "unique_takes": 120,
+      "positive_takes": 11,
+      "takes_with_errors": 13
+    }
+  },
+  "motion340": {
+    "S1": {
+      "n": 440,
+      "exact": 436,
+      "tp": 40,
+      "fp": 0,
+      "fn": 4,
+      "micro_f1": 0.952381,
+      "deferred": 0,
+      "deferred_positive": 0
+    },
+    "supp": {
+      "n": 87,
+      "exact": 86,
+      "tp": 8,
+      "fp": 1,
+      "fn": 0,
+      "micro_f1": 0.941176,
+      "deferred": 5,
+      "deferred_positive": 0
+    },
+    "development": {
+      "n": 527,
+      "exact": 522,
+      "tp": 48,
+      "fp": 1,
+      "fn": 4,
+      "micro_f1": 0.950495,
+      "unique_takes": 133,
+      "positive_takes": 13,
+      "takes_with_errors": 5
+    },
+    "S0_new_view": {
+      "n": 468,
+      "exact": 458,
+      "tp": 35,
+      "fp": 1,
+      "fn": 9,
+      "micro_f1": 0.875,
+      "unique_takes": 120,
+      "positive_takes": 11,
+      "takes_with_errors": 10
+    }
+  },
+  "spectrum": {
+    "S1": {
+      "n": 440,
+      "exact": 433,
+      "tp": 37,
+      "fp": 0,
+      "fn": 7,
+      "micro_f1": 0.91358,
+      "deferred": 0,
+      "deferred_positive": 0
+    },
+    "supp": {
+      "n": 87,
+      "exact": 86,
+      "tp": 7,
+      "fp": 0,
+      "fn": 1,
+      "micro_f1": 0.933333,
+      "deferred": 5,
+      "deferred_positive": 0
+    },
+    "development": {
+      "n": 527,
+      "exact": 519,
+      "tp": 44,
+      "fp": 0,
+      "fn": 8,
+      "micro_f1": 0.916667,
+      "unique_takes": 133,
+      "positive_takes": 13,
+      "takes_with_errors": 8
+    },
+    "S0_new_view": {
+      "n": 468,
+      "exact": 468,
+      "tp": 44,
+      "fp": 0,
+      "fn": 0,
+      "micro_f1": 1.0,
+      "unique_takes": 120,
+      "positive_takes": 11,
+      "takes_with_errors": 0
+    }
+  }
+}

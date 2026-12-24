@@ -1,0 +1,426 @@
+{
+  "S1": {
+    "all": {
+      "posture": {
+        "n": 440,
+        "exact": 293,
+        "tp": 265,
+        "fp": 3,
+        "fn": 147,
+        "normal_fp": 0,
+        "micro_f1": 0.779412
+      },
+      "dynamics": {
+        "n": 440,
+        "exact": 120,
+        "tp": 99,
+        "fp": 40,
+        "fn": 313,
+        "normal_fp": 7,
+        "micro_f1": 0.359347
+      },
+      "combined": {
+        "n": 440,
+        "exact": 181,
+        "tp": 154,
+        "fp": 1,
+        "fn": 258,
+        "normal_fp": 1,
+        "micro_f1": 0.54321
+      },
+      "tempo_only": {
+        "n": 440,
+        "exact": 315,
+        "tp": 287,
+        "fp": 1,
+        "fn": 125,
+        "normal_fp": 0,
+        "micro_f1": 0.82
+      }
+    },
+    "ch0": {
+      "posture": {
+        "n": 110,
+        "exact": 82,
+        "tp": 75,
+        "fp": 1,
+        "fn": 28,
+        "normal_fp": 0,
+        "micro_f1": 0.837989
+      },
+      "dynamics": {
+        "n": 110,
+        "exact": 33,
+        "tp": 27,
+        "fp": 10,
+        "fn": 76,
+        "normal_fp": 1,
+        "micro_f1": 0.385714
+      },
+      "combined": {
+        "n": 110,
+        "exact": 53,
+        "tp": 46,
+        "fp": 0,
+        "fn": 57,
+        "normal_fp": 0,
+        "micro_f1": 0.61745
+      },
+      "tempo_only": {
+        "n": 110,
+        "exact": 88,
+        "tp": 81,
+        "fp": 0,
+        "fn": 22,
+        "normal_fp": 0,
+        "micro_f1": 0.880435
+      }
+    },
+    "ch1": {
+      "posture": {
+        "n": 110,
+        "exact": 84,
+        "tp": 77,
+        "fp": 0,
+        "fn": 26,
+        "normal_fp": 0,
+        "micro_f1": 0.855556
+      },
+      "dynamics": {
+        "n": 110,
+        "exact": 31,
+        "tp": 27,
+        "fp": 8,
+        "fn": 76,
+        "normal_fp": 3,
+        "micro_f1": 0.391304
+      },
+      "combined": {
+        "n": 110,
+        "exact": 49,
+        "tp": 43,
+        "fp": 1,
+        "fn": 60,
+        "normal_fp": 1,
+        "micro_f1": 0.585034
+      },
+      "tempo_only": {
+        "n": 110,
+        "exact": 90,
+        "tp": 83,
+        "fp": 0,
+        "fn": 20,
+        "normal_fp": 0,
+        "micro_f1": 0.892473
+      }
+    },
+    "ch2": {
+      "posture": {
+        "n": 110,
+        "exact": 67,
+        "tp": 60,
+        "fp": 2,
+        "fn": 43,
+        "normal_fp": 0,
+        "micro_f1": 0.727273
+      },
+      "dynamics": {
+        "n": 110,
+        "exact": 27,
+        "tp": 21,
+        "fp": 9,
+        "fn": 82,
+        "normal_fp": 1,
+        "micro_f1": 0.315789
+      },
+      "combined": {
+        "n": 110,
+        "exact": 37,
+        "tp": 30,
+        "fp": 0,
+        "fn": 73,
+        "normal_fp": 0,
+        "micro_f1": 0.451128
+      },
+      "tempo_only": {
+        "n": 110,
+        "exact": 71,
+        "tp": 64,
+        "fp": 1,
+        "fn": 39,
+        "normal_fp": 0,
+        "micro_f1": 0.761905
+      }
+    },
+    "ch3": {
+      "posture": {
+        "n": 110,
+        "exact": 60,
+        "tp": 53,
+        "fp": 0,
+        "fn": 50,
+        "normal_fp": 0,
+        "micro_f1": 0.679487
+      },
+      "dynamics": {
+        "n": 110,
+        "exact": 29,
+        "tp": 24,
+        "fp": 13,
+        "fn": 79,
+        "normal_fp": 2,
+        "micro_f1": 0.342857
+      },
+      "combined": {
+        "n": 110,
+        "exact": 42,
+        "tp": 35,
+        "fp": 0,
+        "fn": 68,
+        "normal_fp": 0,
+        "micro_f1": 0.507246
+      },
+      "tempo_only": {
+        "n": 110,
+        "exact": 66,
+        "tp": 59,
+        "fp": 0,
+        "fn": 44,
+        "normal_fp": 0,
+        "micro_f1": 0.728395
+      }
+    },
+    "frequency": {
+      "posture": {
+        "n": 440,
+        "exact": 409,
+        "tp": 15,
+        "fp": 2,
+        "fn": 29,
+        "normal_fp": 2,
+        "micro_f1": 0.491803
+      },
+      "tempo_only": {
+        "n": 440,
+        "exact": 433,
+        "tp": 37,
+        "fp": 0,
+        "fn": 7,
+        "normal_fp": 0,
+        "micro_f1": 0.91358
+      }
+    }
+  },
+  "supp": {
+    "all": {
+      "posture": {
+        "n": 92,
+        "exact": 39,
+        "tp": 33,
+        "fp": 7,
+        "fn": 51,
+        "normal_fp": 2,
+        "micro_f1": 0.532258
+      },
+      "dynamics": {
+        "n": 92,
+        "exact": 20,
+        "tp": 15,
+        "fp": 25,
+        "fn": 69,
+        "normal_fp": 3,
+        "micro_f1": 0.241935
+      },
+      "combined": {
+        "n": 92,
+        "exact": 26,
+        "tp": 18,
+        "fp": 1,
+        "fn": 66,
+        "normal_fp": 0,
+        "micro_f1": 0.349515
+      },
+      "tempo_only": {
+        "n": 92,
+        "exact": 42,
+        "tp": 36,
+        "fp": 6,
+        "fn": 48,
+        "normal_fp": 1,
+        "micro_f1": 0.571429
+      }
+    },
+    "ch0": {
+      "posture": {
+        "n": 23,
+        "exact": 11,
+        "tp": 10,
+        "fp": 2,
+        "fn": 11,
+        "normal_fp": 1,
+        "micro_f1": 0.606061
+      },
+      "dynamics": {
+        "n": 23,
+        "exact": 5,
+        "tp": 4,
+        "fp": 6,
+        "fn": 17,
+        "normal_fp": 1,
+        "micro_f1": 0.258065
+      },
+      "combined": {
+        "n": 23,
+        "exact": 8,
+        "tp": 6,
+        "fp": 0,
+        "fn": 15,
+        "normal_fp": 0,
+        "micro_f1": 0.444444
+      },
+      "tempo_only": {
+        "n": 23,
+        "exact": 12,
+        "tp": 10,
+        "fp": 1,
+        "fn": 11,
+        "normal_fp": 0,
+        "micro_f1": 0.625
+      }
+    },
+    "ch1": {
+      "posture": {
+        "n": 23,
+        "exact": 5,
+        "tp": 4,
+        "fp": 5,
+        "fn": 17,
+        "normal_fp": 1,
+        "micro_f1": 0.266667
+      },
+      "dynamics": {
+        "n": 23,
+        "exact": 6,
+        "tp": 5,
+        "fp": 4,
+        "fn": 16,
+        "normal_fp": 1,
+        "micro_f1": 0.333333
+      },
+      "combined": {
+        "n": 23,
+        "exact": 4,
+        "tp": 2,
+        "fp": 0,
+        "fn": 19,
+        "normal_fp": 0,
+        "micro_f1": 0.173913
+      },
+      "tempo_only": {
+        "n": 23,
+        "exact": 6,
+        "tp": 6,
+        "fp": 5,
+        "fn": 15,
+        "normal_fp": 1,
+        "micro_f1": 0.375
+      }
+    },
+    "ch2": {
+      "posture": {
+        "n": 23,
+        "exact": 10,
+        "tp": 8,
+        "fp": 0,
+        "fn": 13,
+        "normal_fp": 0,
+        "micro_f1": 0.551724
+      },
+      "dynamics": {
+        "n": 23,
+        "exact": 5,
+        "tp": 4,
+        "fp": 11,
+        "fn": 17,
+        "normal_fp": 1,
+        "micro_f1": 0.222222
+      },
+      "combined": {
+        "n": 23,
+        "exact": 8,
+        "tp": 6,
+        "fp": 1,
+        "fn": 15,
+        "normal_fp": 0,
+        "micro_f1": 0.428571
+      },
+      "tempo_only": {
+        "n": 23,
+        "exact": 12,
+        "tp": 10,
+        "fp": 0,
+        "fn": 11,
+        "normal_fp": 0,
+        "micro_f1": 0.645161
+      }
+    },
+    "ch3": {
+      "posture": {
+        "n": 23,
+        "exact": 13,
+        "tp": 11,
+        "fp": 0,
+        "fn": 10,
+        "normal_fp": 0,
+        "micro_f1": 0.6875
+      },
+      "dynamics": {
+        "n": 23,
+        "exact": 4,
+        "tp": 2,
+        "fp": 4,
+        "fn": 19,
+        "normal_fp": 0,
+        "micro_f1": 0.148148
+      },
+      "combined": {
+        "n": 23,
+        "exact": 6,
+        "tp": 4,
+        "fp": 0,
+        "fn": 17,
+        "normal_fp": 0,
+        "micro_f1": 0.32
+      },
+      "tempo_only": {
+        "n": 23,
+        "exact": 12,
+        "tp": 10,
+        "fp": 0,
+        "fn": 11,
+        "normal_fp": 0,
+        "micro_f1": 0.645161
+      }
+    },
+    "frequency": {
+      "posture": {
+        "n": 92,
+        "exact": 87,
+        "tp": 4,
+        "fp": 1,
+        "fn": 4,
+        "normal_fp": 1,
+        "micro_f1": 0.615385
+      },
+      "tempo_only": {
+        "n": 92,
+        "exact": 91,
+        "tp": 7,
+        "fp": 0,
+        "fn": 1,
+        "normal_fp": 0,
+        "micro_f1": 0.933333
+      }
+    }
+  }
+}

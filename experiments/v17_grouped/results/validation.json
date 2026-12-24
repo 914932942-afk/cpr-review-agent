@@ -1,0 +1,60 @@
+{
+  "S1": {
+    "joint": {
+      "n": 132,
+      "exact": 80,
+      "tp": 84,
+      "fp": 37,
+      "fn": 37,
+      "normal_fp": 11,
+      "micro_f1": 0.694215
+    },
+    "linear4": {
+      "n": 132,
+      "exact": 76,
+      "tp": 97,
+      "fp": 43,
+      "fn": 24,
+      "normal_fp": 11,
+      "micro_f1": 0.743295
+    },
+    "linear2": {
+      "n": 132,
+      "exact": 79,
+      "tp": 97,
+      "fp": 42,
+      "fn": 24,
+      "normal_fp": 11,
+      "micro_f1": 0.746154
+    }
+  },
+  "supp": {
+    "joint": {
+      "n": 24,
+      "exact": 5,
+      "tp": 7,
+      "fp": 10,
+      "fn": 15,
+      "normal_fp": 2,
+      "micro_f1": 0.358974
+    },
+    "linear4": {
+      "n": 24,
+      "exact": 7,
+      "tp": 13,
+      "fp": 17,
+      "fn": 9,
+      "normal_fp": 2,
+      "micro_f1": 0.5
+    },
+    "linear2": {
+      "n": 24,
+      "exact": 7,
+      "tp": 12,
+      "fp": 17,
+      "fn": 10,
+      "normal_fp": 2,
+      "micro_f1": 0.470588
+    }
+  }
+}
