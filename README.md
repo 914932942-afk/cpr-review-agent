@@ -2,26 +2,27 @@
 
 单视角 CPR 训练错误分析与智能体辅助复盘系统。支持真实视频分析、错误提示与证据、参考视频对照、助手解释与摘要、历史恢复和下次练习关注点。
 
-**默认分析版本为 V16（需安装 M5 交接权重），工作台默认启用 DeepSeek Flash。** 首次运行按下方步骤安装资源，在本机项目根目录的 `.env` 填入自己的 `DEEPSEEK_API_KEY`。离线可加 `-Offline`，视频识别仍在本机完成。
+**默认分析版本为 V17（需安装 M5 交接权重），工作台默认启用 DeepSeek Flash。** 首次运行按下方步骤安装资源，在本机项目根目录的 `.env` 填入自己的 `DEEPSEEK_API_KEY`。离线可加 `-Offline`，视频识别仍在本机完成。
 
-[V16 验证记录](profiles/v16/README.md)包含单腕复核、分组压力测试、校准和耗时结果。训练交集详见 [V15 审核记录](profiles/v15/README.md)。历史回放用于工程回归，不能当作独立测试准确率。
+[V17 验证记录](profiles/v17/README.md)包含整段视频复测与第 11 类复核对照。旧模型训练中使用过官方复合错误清单，不能据此报告官方盲测成绩。训练交集详见 [V15 审核记录](profiles/v15/README.md)。历史回放用于工程回归，不能当作独立测试准确率。
 
 | 用途 | 安装后在仓库根目录执行 | 页面 |
 |---|---|---|
-| V16 主线，上传新视频 | `.\scripts\start.ps1` | [工作台](http://127.0.0.1:8013/) |
-| V16 Python 入口 | `.\.venv\Scripts\python.exe scripts\start_v16.py` | [工作台](http://127.0.0.1:8014/) |
+| V17 主线，上传新视频 | `.\scripts\start.ps1` | [工作台](http://127.0.0.1:8013/) |
+| V17 Python 入口 | `.\.venv\Scripts\python.exe scripts\start_v17.py` | [工作台](http://127.0.0.1:8014/) |
+| 回看 V16 记录 | `.\scripts\start.ps1 -V16 -Port 8022` | [V16 工作台](http://127.0.0.1:8022/) |
 | 回看 V15 记录 | `.\scripts\start.ps1 -V15 -Port 8021` | [V15 工作台](http://127.0.0.1:8021/) |
 | 回看 V14 记录 | `.\scripts\start.ps1 -V14 -Port 8020` | [V14 工作台](http://127.0.0.1:8020/) |
 | [V13 轻量 M5 试用（另装组员权重）](profiles/v13/README.md) | `.\scripts\start.ps1 -Mobile -Port 8019` | [轻量工作台](http://127.0.0.1:8019/) |
 | 回看 V12 记录 | `.\scripts\start.ps1 -V12 -Port 8012` | [V12 工作台](http://127.0.0.1:8012/) |
 | 回看 V11 记录 | `.\scripts\start.ps1 -V11 -Port 8018` | [V11 工作台](http://127.0.0.1:8018/) |
 | 回看 V10 记录 | `.\scripts\start.ps1 -V10 -Port 8017` | [V10 工作台](http://127.0.0.1:8017/) |
-| 试用评测（需先启动 V16） | 观察员单独打开，默认不记录 | [观察表](http://127.0.0.1:8013/study.html) |
+| 试用评测（需先启动 V17） | 观察员单独打开，默认不记录 | [观察表](http://127.0.0.1:8013/study.html) |
 | 回看本机旧版 V9 记录 | `.\scripts\start.ps1 -V9 -Port 8015` | [V9 工作台](http://127.0.0.1:8015/) |
 | 仓库 V9 记录 | `.\.venv\Scripts\python.exe scripts\start_v9.py --port 8016` | [仓库 V9 工作台](http://127.0.0.1:8016/) |
 | 团队预置演示 D01 至 D03 | `.\scripts\start.ps1 -Previous` | [演示目录](http://127.0.0.1:8013/demo) |
 
-首次启动 V16 时校验并安装资源到 `data/team-v16`，复用 V9 至 V15 的公共代码及资源。五路局部复核支持 3840 × 2160、1920 × 1080 和 1280 × 720 横屏录像。后两种分辨率只补证，不以局部证据删除原判。其他尺寸走基础识别。详见 [V16 实验与边界](profiles/v16/README.md)。新旧版本练习库独立，旧记录保留在原版本。没有本机旧版指针时 `-V9` 打开仓库 V9。`-Previous` 只用于预置演示。
+首次启动 V17 时校验并安装资源到 `data/team-v17`，复用 V9 至 V16 的公共代码及资源。五路局部复核支持 3840 × 2160、1920 × 1080 和 1280 × 720 横屏录像。后两种分辨率只补证，不以局部证据删除原判。其他尺寸走基础识别。详见 [V17 实验与边界](profiles/v17/README.md)。新旧版本练习库独立，旧记录保留在原版本。没有本机旧版指针时 `-V9` 打开仓库 V9。`-Previous` 只用于预置演示。
 
 运行 `.\scripts\start.ps1 -CheckOnly` 可验证安装而无需请求模型。Python 入口支持 `--check` 和 `--offline`。
 
@@ -41,7 +42,7 @@ cd cpr-review-agent
 
 ### 2. 一次安装
 
-V16 需要 Xiaoyu Li 的 M5 权重。原团队 Release 未包含该文件。下方命令中的路径请替换为组内交接 ZIP 或其中的 `student_m0_578_5c.pt`。已有 V13 权重时可直接启动。只有旧资源包时可先不传 `-MobileWeights`，通过 `.\scripts\start.ps1 -V12` 运行原版。
+V17 需要 Xiaoyu Li 的 M5 权重。原团队 Release 未包含该文件。下方命令中的路径请替换为组内交接 ZIP 或其中的 `student_m0_578_5c.pt`。已有 V13 权重时可直接启动。只有旧资源包时可先不传 `-MobileWeights`，通过 `.\scripts\start.ps1 -V12` 运行原版。
 
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\setup_team.ps1 -InstallGPU -MobileWeights 'D:\handover\M5_轻量模型_交接(1).zip'
@@ -65,7 +66,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\setup_team.ps1 -In
 
 ### 3. 启动新视频复盘
 
-在项目根目录的 `.env` 中配置 `DEEPSEEK_API_KEY` 后运行下列命令。使用离线模式时加 `-Offline`。如果从 V12 升级，先按 [V16 安装步骤](profiles/v16/README.md) 导入权重。
+在项目根目录的 `.env` 中配置 `DEEPSEEK_API_KEY` 后运行下列命令。使用离线模式时加 `-Offline`。如果从 V12 升级，先按 [V17 安装步骤](profiles/v17/README.md) 导入权重。
 
 ```powershell
 .\scripts\start.ps1
@@ -198,7 +199,7 @@ docs/                                    工程、算法与交接说明
   --output data/cprcoach-validation/real-validation.json
 ```
 
-脚本使用公开测试标签，把逐帧 JPG 临时编码为视频后通过默认 HTTP 工作台验证；不训练、不人工打标、不改变模型。当前输入契约仍是整段视频，超过 900 帧或 45 秒的公开样本会被明确拒绝，例如慢频率类别的部分样本，不应为了通过测试而静默裁剪。
+脚本使用公开测试标签，把逐帧 JPG 临时编码为视频后通过默认 HTTP 工作台验证；不训练、不人工打标、不改变模型。当前输入契约仍是整段视频，超过 1125 帧或 45 秒的公开样本会被明确拒绝，不应为了通过测试而静默裁剪。
 
 ## 常见问题
 
@@ -208,7 +209,7 @@ docs/                                    工程、算法与交接说明
 | `PIPELINE_SOURCE_CHANGED` | 检查是否修改/重建冻结工作区；用干净 clone 对照，勿直接改哈希绕过 |
 | 工作区锁冲突 | 关闭旧服务再启动，不删除正在使用的锁 |
 | CUDA 不可用 | 检查 NVIDIA 驱动、CUDA 版 PyTorch 和 `CPR_ML_PYTHON`；本版本新视频推理需要 GPU |
-| 上传失败 | 完整 MP4/MOV/WebM；小于 50 MiB、8–900 帧、最长 45 秒、固定分辨率不超过 4K |
+| 上传失败 | 完整 MP4/MOV/WebM；小于 50 MiB、8–1125 帧、最长 45 秒、固定分辨率不超过 4K |
 | DeepSeek 不可用 | 可用 -Offline 启动引导式复盘；检查自己的 key 与配置模型可用性 |
 
 ## 范围与来源

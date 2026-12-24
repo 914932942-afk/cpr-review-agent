@@ -1,0 +1,244 @@
+{
+  "scope": "engineering-only",
+  "blind_test_n": 0,
+  "source": "CPR-Coach ann/trainlist.txt",
+  "fps": 25,
+  "clips": [
+    {
+      "recording": "SupC14_Dataset/SupC11/r00/ch0",
+      "frames": 917,
+      "truth": [
+        11
+      ],
+      "legacy_571_role": "outside",
+      "v16": "VIDEO_TOO_LONG",
+      "v17": {
+        "raw": [
+          1,
+          11
+        ],
+        "yes": [
+          11
+        ],
+        "u": [
+          1
+        ]
+      },
+      "sha256": "8cc2ef80e666a6f4c468d428c2e4c480a926f9dc1708f2cd4dd32e3784a33cc7"
+    },
+    {
+      "recording": "SupC14_Dataset/SupC00/r00/ch0",
+      "frames": 362,
+      "truth": [],
+      "legacy_571_role": "outside",
+      "v16": {
+        "raw": [],
+        "yes": [],
+        "u": []
+      },
+      "v17": {
+        "raw": [],
+        "yes": [],
+        "u": []
+      },
+      "sha256": "1501816c2ddc14f806d5fc61571b75bcf610d219f2a3c433b22bd2c8f678ef12"
+    },
+    {
+      "recording": "SupC14_Dataset/SupC04/r00/ch0",
+      "frames": 361,
+      "truth": [
+        4
+      ],
+      "legacy_571_role": "outside",
+      "v16": {
+        "raw": [
+          4
+        ],
+        "yes": [
+          4
+        ],
+        "u": []
+      },
+      "v17": {
+        "raw": [
+          4
+        ],
+        "yes": [
+          4
+        ],
+        "u": []
+      },
+      "sha256": "ca636001e0f62ee8bd308b84f39131ff32ed29a33926778da641e92ab9ac9496"
+    },
+    {
+      "recording": "CPR_Dataset_S1/C11_S1/r00/ch0",
+      "frames": 981,
+      "truth": [
+        11
+      ],
+      "legacy_571_role": "train",
+      "v16": "VIDEO_TOO_LONG",
+      "v17": {
+        "raw": [
+          11
+        ],
+        "yes": [
+          11
+        ],
+        "u": []
+      },
+      "sha256": "297959dee36721775045b8df6cc5361d2e8bcd3cc798f9ba0f85a4242591d786"
+    },
+    {
+      "recording": "SupC14_Dataset/SupC11/r01/ch0",
+      "frames": 859,
+      "truth": [
+        11
+      ],
+      "legacy_571_role": "outside",
+      "v16": {
+        "raw": [
+          11
+        ],
+        "yes": [],
+        "u": [
+          11
+        ]
+      },
+      "v17": {
+        "raw": [
+          11
+        ],
+        "yes": [
+          11
+        ],
+        "u": []
+      },
+      "sha256": "0dfb594e2077caf5f08720f82aaaf890993dccefadd83de63b0e7d5933db4f46"
+    },
+    {
+      "recording": "CPR_Dataset_S1/C00_S1/r00/ch0",
+      "frames": 329,
+      "truth": [],
+      "legacy_571_role": "train",
+      "v16": {
+        "raw": [],
+        "yes": [],
+        "u": []
+      },
+      "v17": {
+        "raw": [],
+        "yes": [],
+        "u": []
+      },
+      "sha256": "6050cb4e9fb20d96259ac9642df25d3034d59062c57ac2645eaf08a1557cf1bb"
+    },
+    {
+      "recording": "CPR_Dataset_S1/C11_S1/r06/ch0",
+      "frames": 888,
+      "truth": [
+        11
+      ],
+      "legacy_571_role": "validation",
+      "v16": {
+        "raw": [
+          11
+        ],
+        "yes": [
+          11
+        ],
+        "u": []
+      },
+      "v17": {
+        "raw": [
+          11
+        ],
+        "yes": [
+          11
+        ],
+        "u": []
+      },
+      "sha256": "ba27a712c52a97fdb5dead08578d0302face340720fb804515c1ee10f9d34842"
+    },
+    {
+      "recording": "CPR_Dataset_S1/C00_S1/r01/ch0",
+      "frames": 403,
+      "truth": [],
+      "legacy_571_role": "validation",
+      "v16": {
+        "raw": [],
+        "yes": [],
+        "u": []
+      },
+      "v17": {
+        "raw": [],
+        "yes": [],
+        "u": []
+      },
+      "sha256": "e54ee14252069a750baf95d2a76d188967d9cfe44140e5636820c224a59e485a"
+    },
+    {
+      "recording": "CPR_Dataset_S1/C06_S1/r00/ch0",
+      "frames": 369,
+      "truth": [
+        6
+      ],
+      "legacy_571_role": "validation",
+      "v16": {
+        "raw": [
+          6
+        ],
+        "yes": [
+          6
+        ],
+        "u": []
+      },
+      "v17": {
+        "raw": [
+          6
+        ],
+        "yes": [
+          6
+        ],
+        "u": []
+      },
+      "sha256": "9efc13635b42fc8b88575a9b624601fd4729584a176dad4c38ea0a573efcc9d6"
+    },
+    {
+      "recording": "CPR_Dataset_S1/C13_S1/r02/ch0",
+      "frames": 344,
+      "truth": [
+        13
+      ],
+      "legacy_571_role": "validation",
+      "v16": {
+        "raw": [
+          13
+        ],
+        "yes": [
+          13
+        ],
+        "u": [
+          6
+        ]
+      },
+      "v17": {
+        "raw": [
+          13
+        ],
+        "yes": [
+          13
+        ],
+        "u": [
+          6
+        ]
+      },
+      "sha256": "9d3be158ff5ebc24415c0c0c60643cb1fa782fe87c4122cbcb5f4598bdd1fbd6"
+    }
+  ],
+  "legacy_replay": {
+    "total": 284,
+    "rhythm_available": 35,
+    "changed": 0
+  }
+}
