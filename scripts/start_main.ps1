@@ -1,10 +1,10 @@
-param([int]$Port = 8013, [switch]$EnableDeepSeek, [switch]$Offline, [switch]$CheckOnly, [switch]$Previous, [switch]$V8, [switch]$V9, [switch]$V10, [switch]$V11, [switch]$Mobile, [switch]$V12, [switch]$V14)
+param([int]$Port = 8013, [switch]$EnableDeepSeek, [switch]$Offline, [switch]$CheckOnly, [switch]$Previous, [switch]$V8, [switch]$V9, [switch]$V10, [switch]$V11, [switch]$Mobile, [switch]$V12, [switch]$V14, [switch]$V15)
 $ErrorActionPreference = 'Stop'
 $taskRoot = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '..')).Path
 $taskPython = Join-Path $taskRoot '.venv\Scripts\python.exe'
 if (-not (Test-Path -LiteralPath $taskPython)) { throw 'Project web Python is missing' }
 Set-Location -LiteralPath $taskRoot
-if ((@($Previous, $V8, $V9, $V10, $V11, $Mobile, $V12, $V14) | Where-Object { $_ }).Count -gt 1) { throw 'Choose only one runtime profile' }
+if ((@($Previous, $V8, $V9, $V10, $V11, $Mobile, $V12, $V14, $V15) | Where-Object { $_ }).Count -gt 1) { throw 'Choose only one runtime profile' }
 if ($Offline -and $EnableDeepSeek) { throw 'Choose either -Offline or -EnableDeepSeek' }
 $taskMode = if ($Offline) { 'disabled' } else { 'deepseek' }
 $taskEntry = Join-Path $PSScriptRoot 'run_main.py'
@@ -21,7 +21,8 @@ try {
         elseif ($V11) { 'start_v11.py' }
         elseif ($V12) { 'start_v12.py' }
         elseif ($V14) { 'start_v14.py' }
-        else { 'start_v15.py' }
+        elseif ($V15) { 'start_v15.py' }
+        else { 'start_v16.py' }
         $taskArguments = @((Join-Path $PSScriptRoot $launcher), '--port', $Port)
         if ($Offline) { $taskArguments += '--offline' }
         if ($CheckOnly) { $taskArguments += '--check' }

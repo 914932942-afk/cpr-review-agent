@@ -50,13 +50,13 @@ if (-not (Test-Path -LiteralPath $taskEnv)) {
 if ($LASTEXITCODE -ne 0) { throw 'Previous demo integrity check failed.' }
 $mobileFile = Join-Path $taskRoot 'data/m5-mobile/student_m0_578_5c.pt'
 if ($MobileWeights) {
-    & $taskWeb scripts/start_v15.py --weights $MobileWeights --check --offline
+    & $taskWeb scripts/start_v16.py --weights $MobileWeights --check --offline
 } elseif (Test-Path -LiteralPath $mobileFile) {
-    & $taskWeb scripts/start_v15.py --check --offline
+    & $taskWeb scripts/start_v16.py --check --offline
 } else {
     & $taskWeb scripts/start_v12.py --check --offline
     if ($LASTEXITCODE -ne 0) { throw 'V12 compatibility check failed.' }
-    Write-Warning 'V15 weights not installed. Use scripts/start_v15.py --weights with the handover ZIP or PT. Run .\scripts\start.ps1 -V12 for the previous version.'
+    Write-Warning 'V16 weights not installed. Use scripts/start_v16.py --weights with the handover ZIP or PT. Run .\scripts\start.ps1 -V12 for the previous version.'
     return
 }
 if ($LASTEXITCODE -ne 0) { throw 'Mainline integrity check failed.' }
