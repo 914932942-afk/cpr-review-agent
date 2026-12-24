@@ -8,6 +8,7 @@
 |---|---|---|
 | V12 主线，上传新视频 | `.\scripts\start.ps1` | [工作台](http://127.0.0.1:8013/) |
 | V12 Python 入口 | `.\.venv\Scripts\python.exe scripts\start_v12.py` | [工作台](http://127.0.0.1:8014/) |
+| [V13 轻量 M5 试用（另装组员权重）](profiles/v13/README.md) | `.\scripts\start.ps1 -Mobile -Port 8019` | [轻量工作台](http://127.0.0.1:8019/) |
 | 回看 V11 记录 | `.\scripts\start.ps1 -V11 -Port 8018` | [V11 工作台](http://127.0.0.1:8018/) |
 | 回看 V10 记录 | `.\scripts\start.ps1 -V10 -Port 8017` | [V10 工作台](http://127.0.0.1:8017/) |
 | 试用评测（需先启动 V12） | 观察员单独打开，默认不记录 | [观察表](http://127.0.0.1:8013/study.html) |

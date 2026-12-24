@@ -85,9 +85,16 @@ def prepare(profile=PROFILE, target=TARGET):
             sources.setdefault(file.relative_to(BASE).as_posix(), None)
     for file, expected in sources.items():
         override = profile / "overlay" / file
-        if profile.name == "v12" and not override.is_file():
+        if profile.name == "v13" and file in (
+            "data/m5-mobile/student_m0_578_5c.pt",
+            "experiments/m5_lightweight/m5_rgb_member.py",
+        ):
+            override = ROOT / file
+        if profile.name == "v13" and not override.is_file():
+            override = ROOT / "profiles/v12/overlay" / file
+        if profile.name in ("v12", "v13") and not override.is_file():
             override = ROOT / "profiles/v11/overlay" / file
-        if profile.name in ("v11", "v12") and not override.is_file():
+        if profile.name in ("v11", "v12", "v13") and not override.is_file():
             override = ROOT / "profiles/v10/overlay" / file
         if not override.is_file():
             override = PROFILE / "overlay" / file
@@ -102,7 +109,7 @@ def prepare(profile=PROFILE, target=TARGET):
 
 
 def main(version="v9"):
-    if version not in {"v9", "v10", "v11", "v12"}:
+    if version not in {"v9", "v10", "v11", "v12", "v13"}:
         raise ValueError("Unknown runtime")
     target = ROOT / "data" / ("team-" + version)
     parser = argparse.ArgumentParser(description=f"Start CPR {version} with an isolated practice library.")

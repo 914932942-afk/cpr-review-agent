@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="zh-CN"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>V13 · 复盘任务观察表</title>
+<style>
+*{box-sizing:border-box}body{background:#f3f6f4;color:#163936;font:16px/1.65 system-ui,"Microsoft YaHei";margin:0}
+main{max-width:1040px;margin:auto;padding:32px 20px}header,.tools,.line{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+p,h2,h1{margin:.3em 0}h1{font-size:clamp(24px,4vw,34px)}h2{font-size:20px}
+small,.muted{color:#536b68;font-size:14px}strong,output{font-variant-numeric:tabular-nums}a{color:#006c5d}
+section,.metrics div{padding:20px;border-radius:16px;background:#fff;border:1px solid #d8e4de;margin:14px 0}
+.metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}.metrics div{margin:0;padding:16px}.metrics b{display:block;font-size:24px}
+button,select{background:white;border-radius:9px;padding:10px 15px;font:inherit;color:inherit;border:1px solid #acc3ba;cursor:pointer}
+button.start,#download{background:#116756;color:white;border-color:#116756}button:disabled{opacity:.48;cursor:default}
+:focus-visible{outline:3px solid #bc730d;outline-offset:3px}
+#tasks article{border-top:1px solid #dbe6e0;padding:16px 0}#tasks article:first-child{border:none}
+article.active{background:#eff9f6;padding:15px!important;border-radius:10px}
+output{font-size:22px;color:#067057}.tools{justify-content:flex-start;margin-top:12px;gap:8px}
+#msg{color:#8b5010}summary{cursor:pointer}#rows{overflow:auto}table{width:100%;border-collapse:collapse;white-space:nowrap}td,th{text-align:left;border-bottom:1px solid #e0eae4;padding:8px}
+@media(max-width:580px){main{padding:18px 10px}section{padding:14px}.metrics{gap:6px}.metrics div{padding:10px}.metrics b{font-size:19px}.metrics small{font-size:12px}.tools button{padding:9px}}
+</style></head>
+<body><main><header><div><small>CSIT998　/　G11　·　V13</small><h1>复盘任务观察表</h1></div><a href="/" target="_blank" rel="noopener">另开工作台 ↗</a></header>
+<section>
+<h2>开始前 · 由观察员操作</h2>
+<p>征得试用者同意。使用获准的公开练习片段，备好一份有标记项的历史报告。请试用者独自操作，观察员在另一窗口计时。先做一次演练，正式记录前清空演练数据。</p>
+<details><summary>统一计时与统计口径</summary>
+<p>读完任务立即开始，达到判据即停止。每项限时 180 秒，含等待。经提示完成选“协助完成”，提前退出选“放弃”，未达到判据选“失败”。上一步失败时可为下一步准备历史报告。每人每项只记一次。</p>
+<p>独立完成率 = 独立完成次数 ÷ 已计时并结算的任务数，含失败、协助、超时和放弃。未开始的任务不入分母，另报任务覆盖。耗时中位数只算独立完成项。观察员自行核对判据，页面不读取工作台或录像。</p>
+<p>仅在本标签页的会话存储中暂存匿名序号、任务、结果和秒数。刷新会将未结束计时记为中断。关闭前导出 CSV 并清空。离线复盘请以 -Offline 启动。</p></details>
+<div class="tools"><label><input type="checkbox" id="consent"> 本位试用者已同意</label><select id="mode" aria-label="工作台模式"><option value="offline">离线模式</option><option value="deepseek">DeepSeek 模式</option></select><button id="next">下一位</button></div>
+<p id="msg" role="status"></p></section>
+<div class="metrics"><div><small>已测人数</small><b id="people">—</b></div><div><small>独立完成率</small><b id="rate">—</b></div><div><small>独立完成中位耗时</small><b id="median">—</b></div></div>
+<section><div class="line"><h2 id="who"></h2><small id="coverage"></small></div><div id="tasks"></div></section>
+<section><div class="line"><h2>各任务结果</h2><div class="tools"><button id="download">导出 CSV</button><button id="reset">清空记录</button></div></div>
+<div id="rows"></div><p class="muted">组内探索性评测。试用者熟悉程度、硬件与网络均可能影响结果。不同模式请分开统计。</p></section></main>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const tasks=[
+ ['新建练习','上传指定视频并打开预览。','出现正确视频，文件检查通过。'],
+ ['完成复盘','分析整段录像的所有支持类别。','报告生成，能指出本次检查范围。'],
+ ['读懂证据','找到一个标记项，说明待确认和未检查的区别。','打开对应依据，正确区分证据不确定与没有执行检查。'],
+ ['向助手追问','请助手解释当前报告已有的一条结果。','回答对应当前练习，未另发起分析。'],
+ ['带走结果','导出并打开本次复盘报告。','文件可读，练习与标记数和工作台一致。']
+];
+const labels={ok:'独立完成',help:'协助完成',fail:'失败',quit:'放弃',timeout:'超时',interrupted:'中断'};
+const key='cpr.study.v13', limit=180;
+let person=1, rows=[], active=null, tick=null;
+function restore(){
+ try{
+ const x=JSON.parse(sessionStorage.getItem(key)); if(!x)return;
+ if(!Number.isSafeInteger(x.person)||x.person<1||!Array.isArray(x.rows))throw Error();
+ const seen=new Set();
+ for(const r of x.rows){
+ const id=r.p+'-'+r.t;
+ if(!Number.isInteger(r.p)||r.p<1||r.p>x.person||!Number.isInteger(r.t)||!tasks[r.t]||!['offline','deepseek'].includes(r.mode)||!Object.keys(labels).includes(r.state)||!Number.isFinite(r.s)||r.s<0||r.s>limit||seen.has(id))throw Error();
+ seen.add(id)
+ }
+ person=x.person;rows=x.rows;
+ }catch{$('msg').textContent='无法恢复会话，请先检查浏览器的存储设置。'}
+}
+function save(){
+ try{sessionStorage.setItem(key,JSON.stringify({person,rows}))}catch{$('msg').textContent='暂存不可用，请在离开前导出 CSV。'}
+}
+const count=(a,k)=>a.filter(r=>r.state===k).length;
+function med(a){
+ const s=a.filter(r=>r.state==='ok').map(r=>r.s).sort((a,b)=>a-b),n=s.length;
+ return n?((s[Math.floor(n/2)]+s[Math.floor((n-1)/2)])/2).toFixed(1)+' 秒':'—'
+}
+function rate(a){return a.length?(100*count(a,'ok')/a.length).toFixed(1)+'%':'—'}
+function elapsed(){return Math.max(performance.now()-active.start,Date.now()-active.wall)/1000}
+function finish(state){
+ if(!active)return;
+ const secs=elapsed();clearInterval(tick);
+ rows.push({p:person,t:active.t,mode:active.mode,state:secs>=limit?'timeout':state,s:Math.min(limit,Math.round(secs*10)/10)});
+ active=null;save();render()
+}
+function start(t){
+ if(active||!$('consent').checked||rows.some(r=>r.p===person&&r.t===t))return;
+ active={t,mode:$('mode').value,start:performance.now(),wall:Date.now()};render();
+ tick=setInterval(()=>{if(elapsed()>=limit)finish('timeout');else $('clock').textContent=elapsed().toFixed(1)+' 秒'},100)
+}
+function render(){
+ const current=rows.filter(r=>r.p===person);
+ $('who').textContent='试用者 '+String(person).padStart(2,'0');
+ $('coverage').textContent='已记录 '+current.length+' / '+tasks.length;
+ $('people').textContent=new Set(rows.map(r=>r.p)).size;
+ $('rate').textContent=rate(rows);$('median').textContent=med(rows);
+ $('consent').disabled=!!active;$('mode').disabled=!!active||rows.length>0;
+ if(rows.length)$('mode').value=rows[0].mode;
+ $('next').disabled=!!active||!current.length;
+ $('download').disabled=!!active||!rows.length;$('reset').disabled=!!active||!rows.length;
+ $('tasks').replaceChildren();
+ tasks.forEach(([title,goal,criterion],t)=>{
+  const card=document.createElement('article'), old=current.find(r=>r.t===t), running=active&&active.t===t;
+  card.className=running?'active':'';
+  card.innerHTML='<div class="line"><strong>0'+(t+1)+'　'+title+'</strong><output '+(running?'id="clock" aria-live="off"':'')+'>'+(old?labels[old.state]+' · '+old.s+' 秒':running?'0.0 秒':'')+'</output></div><p>'+goal+'</p><small>判据　'+criterion+'</small>';
+  const bar=document.createElement('div');bar.className='tools';
+  if(!old){
+   for(const id of (running?['ok','help','fail','quit']:['start'])){
+    const b=document.createElement('button');b.dataset.action=id;
+    b.textContent=labels[id]||'开始计时';b.disabled=!$('consent').checked||!!active&&!running;
+    if(id==='ok'||id==='start')b.className='start';
+    b.onclick=()=>id==='start'?start(t):finish(id);bar.append(b)
+   }
+   card.append(bar)
+  }
+  $('tasks').append(card)
+ });
+ $('rows').innerHTML='<table><thead><tr><th>任务</th><th>已测</th><th>独立完成</th><th>协助</th><th>失败 / 放弃</th><th>超时 / 中断</th><th>中位耗时</th></tr></thead><tbody>'+tasks.map(([title],t)=>{
+ const a=rows.filter(r=>r.t===t);
+ return '<tr>'+[title,a.length,count(a,'ok')+' · '+rate(a),count(a,'help'),count(a,'fail')+' / '+count(a,'quit'),count(a,'timeout')+' / '+count(a,'interrupted'),med(a)].map(x=>'<td>'+x+'</td>').join('')+'</tr>'
+ }).join('')+'</tbody></table>';
+}
+$('consent').onchange=render;
+$('next').onclick=()=>{
+ if(active||!confirm('本位已结束？未计时的任务不会计入完成率。'))return;
+ person++;$('consent').checked=false;save();render()
+};
+$('reset').onclick=()=>{
+ if(active||!confirm('清空本次所有人的数据？未导出的数据将丢失。'))return;
+ rows=[];person=1;$('consent').checked=false;save();render()
+};
+$('download').onclick=()=>{
+ const csv=['version,participant,mode,task,result,seconds',...rows.map(r=>['V13',r.p,r.mode,r.t+1,r.state,r.s].join(','))].join('\r\n');
+ const a=document.createElement('a');a.download='CPR-V13-study-'+Date.now()+'.csv';
+ a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));
+ a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)
+};
+window.addEventListener('pagehide',()=>finish('interrupted'));
+restore();$('consent').checked=false;render();
+</script></html>
