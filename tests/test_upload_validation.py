@@ -50,7 +50,12 @@ def test_valid_probe_persists_facts_without_creating_a_run(client, monkeypatch):
     def run(command, **kwargs):
         assert command[1].endswith("probe_upload.py")
         assert not any(k.startswith(("DEEPSEEK_", "CPR_")) for k in kwargs["env"])
-        assert kwargs["timeout"] == 35
+        # V17's full-length 4K preflight has a longer bounded budget. Keep the
+        # original expectation for the baseline and older installed profiles.
+        manifest = ROOT / "data/m5-cascade-v1/pipeline-manifest.json"
+        sources = json.loads(manifest.read_bytes()).get("sources", {}) if manifest.is_file() else {}
+        v17 = "experiments/m1_fast_v1/view_head.py" in sources
+        assert kwargs["timeout"] == (90 if v17 else 35)
         return reply(
             {"status": "passed", "metadata": {"decoded_frames": 100, "fps": 25, "dimensions_hw": [720, 1280]}}
         )
@@ -80,7 +85,7 @@ def test_invalid_input_is_precise_and_leaves_no_asset_or_task(client, monkeypatc
 def test_unavailable_probe_never_accepts_the_file(client, monkeypatch, kind):
     def run(*args, **kwargs):
         if kind == "timeout":
-            raise subprocess.TimeoutExpired("probe", 35)
+            raise subprocess.TimeoutExpired("probe", kwargs["timeout"])
         if kind == "invalid_output":
             return SimpleNamespace(returncode=0, stdout=b"not json")
         if kind == "changed_policy":

@@ -1,0 +1,97 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>CPR 训练复盘 ｜ G11 现场演示</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#173d38;background:#f5f8f6;font:15px/1.55 "Microsoft YaHei",sans-serif;height:100dvh;display:flex;flex-direction:column}
+header,nav,.row{display:flex;align-items:center;gap:10px}header{padding:10px 22px;background:#103e37;color:white}header b{font-size:18px}header small{font-size:12px;letter-spacing:1px;color:#b5d1c9}button,a{font:inherit;color:inherit;cursor:pointer;text-decoration:none;border:0;background:none;border-radius:7px;padding:8px 13px;white-space:nowrap}header button,header a{font-size:14px;background:#ffffff12}header button:hover,header a:hover{background:#ffffff26}.main{background:#b5f1d7;color:#093e33;font-weight:bold}.main:hover{background:#92e3c0}#state{margin-left:auto;font-size:13px;color:#cdf8e8}nav{flex-shrink:0;background:white;border-bottom:1px solid #cddfd8;overflow:auto;padding:6px 15px;gap:4px}nav button{font-size:14px;font-weight:600}nav button:hover,nav button.sel,.chip:hover{background:#e3f3ec;color:#12624f}nav i{color:#70887e;font:12px Arial;margin-right:6px}#stage{flex:1;width:100%;border:0;min-height:0}
+dialog{width:min(790px,94vw);max-height:88vh;color:inherit;border:none;border-radius:18px;box-shadow:0 20px 100px #031c1730;padding:28px}dialog::backdrop{background:#092e2a80}h2,p{margin:0 0 12px}.close{margin-left:auto;background:#eff5f3}#cases button,.chip{display:grid;width:100%;text-align:left;white-space:normal;gap:5px;border:1px solid #d4e4de;margin:8px 0;padding:14px 18px}#cases button{grid-template-columns:auto 1fr auto;gap:18px;align-items:center}#cases button:hover{background:#e8f6f0}button:disabled{opacity:.5;cursor:wait}#cases i{font:600 21px Georgia;color:#247462}.sub,.chip span,#cases span{font-size:14px;color:#536e67}#grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}.chip{margin:0}#toast{position:fixed;bottom:28px;left:50%;transform:translateX(-50%);border-radius:10px;background:#113e37;color:white;box-shadow:0 3px 18px #092e2a2b;padding:14px 20px;z-index:3;max-width:92vw;width:max-content}#toast:empty{display:none}#mini{display:none;position:fixed;top:8px;right:10px;background:#13483e;color:white;font-size:13px}body.hide header,body.hide nav{display:none}body.hide #mini{display:block}button:focus-visible,a:focus-visible{outline:3px solid #df9545} @media(max-width:940px){header{flex-wrap:wrap;padding:8px;gap:5px}header small,#state{display:none}header b{margin-right:auto;font-size:15px}header button,header a{font-size:13px;padding:6px}#grid{grid-template-columns:1fr}dialog{padding:15px}}
+</style>
+<header><b>CPR 训练复盘</b><small>G11　/　V17</small><span id="state">连接中</span><button id="choose" class="main">选择演示录像</button><button id="all">全部功能</button><a href="/show/guide" target="_blank" rel="noopener">操作与讲稿 ↗</a><button id="hide">收起导航</button></header>
+<nav aria-label="演示功能导航"></nav>
+<iframe id="stage" title="V17 真实复盘工作台" src="/"></iframe><button id="mini">展开导航</button><div id="toast" role="status"></div>
+<dialog id="panel"><div class="row"><h2 id="pt"></h2><button class="close">关闭 ×</button></div><p class="sub" id="hint"></p><div id="cases"></div><div id="grid"></div></dialog>
+<script>
+const $=q=>document.querySelector(q),frame=$('#stage'),doc=()=>frame.contentDocument,q=x=>doc()?.querySelector(x),sel=x=>Array.from(doc()?.querySelectorAll(x)||[]),find=t=>sel('button,a,summary').find(el=>el.innerText?.includes(t)&&el.getClientRects().length);
+const dialog=$('#panel'), statusEl=$('#state');let timer,slots=[],loading=false;
+function toast(msg){clearTimeout(timer);$('#toast').textContent=msg;timer=setTimeout(()=>$('#toast').textContent='',4900)}
+const catalogue=[
+['录像上传','选择本机视频或使用演示录像。通过预检后才可分析。'],
+['检查范围','展开关注范围。全选、清空或单独指定错误类别。'],
+['时间预算','选择时间上限，并决定是否允许只检查部分类别。'],
+['开始复盘','定位主按钮。手动确认执行，运行中查看进度或申请取消。'],
+['结果概览','点击环图旁的四组状态，核对覆盖范围和错误组合。'],
+['分析依据','查看动作提示、分支分数与阈值。整段结论不定位到秒。'],
+['参考对照','定位参考视频入口。选择已核验的研究样本进行并排对照。'],
+['复盘助手','打开对话。解释结果、生成摘要、起草笔记或对照参考。'],
+['练习笔记','编辑个人笔记，添加清单、标记状态并保存。'],
+['导出报告','定位下载入口，手动点击后保存 HTML 报告。'],
+['记录对比','选择另一份报告，只比较双方都检查过的项目。'],
+['练习历史','选择近期练习，搜索视频名、刷新列表并回看历次运行。'],
+['关注项','展开复盘选项，保存本次关注类别，供下次使用或清除。'],
+['摘要回顾','在当前报告下生成摘要，后续练习可以回顾。'],
+['技术详情','查看模型连接、状态机、执行记录和算法模块。'],
+['恢复与重试','定位待确认或异常请求，断线时先恢复，避免重复提交。']
+]
+const needs='请先完成一次复盘，或在“我的练习”中打开已保存的报告。'
+function focusTo(el){if(!el)return false;el.scrollIntoView({behavior:'smooth',block:'center'});el.animate([{outline:'3px solid #e59b3b',outlineOffset:'3px'},{outline:'3px solid #e59b3b',offset:.75},{outline:'3px solid transparent'}],{duration:2300});return true}
+function jump(i){
+ dialog.close();document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('sel',+b.dataset.n===i));
+ if(!q('.app-shell')){frame.src='/';toast('正在返回工作台，请稍后再选择功能。');return}
+ const ready=q('video[aria-label="练习视频播放器"]')||q('.recording-reference')||q('.result-summary');
+ const details=q('.review-options'),control=find('关注范围'),first=find('开始复盘')||find('查看所选结果');
+ if([1,2,3,12].includes(i)&&!ready&&!q('[aria-label="分析进度"]'))return toast('请先选择演示录像，或上传自己的练习视频。');
+ let el;
+ switch(i){
+ case 0:el=find('选择视频')||find('更换视频')||q('#practice-video');break;
+ case 1:if(!q('.focus-drawer'))control?.click();return setTimeout(()=>focusTo(q('.focus-drawer')||control)||toast('当前无法调整范围，请等待任务完成。'),130);
+ case 2:case 12:if(details)details.open=true;el=i===12?(find('保存关注项')||find('清除关注项')||details):details;break;
+ case 3:el=q('[aria-label="分析进度"]')||first||find('重新分析');if(first?.innerText.includes('查看所选'))toast('当前已有关联结果。要展示首次分析，请先新建练习。');break;
+ case 4:el=q('.result-summary');break;
+ case 5:el=q('#review-evidence');if(q('.finding-evidence'))q('.finding-evidence').open=true;break;
+ case 6:el=q('.recording-reference')||find('对照参考视频');break;
+ case 7:(find('打开复盘助手')||q('a[href="#review-assistant"]'))?.click();return setTimeout(()=>focusTo(q('#request-text')||q('#review-assistant')),200);
+ case 8:el=q('.review-notebook');break;
+ case 9:el=q('.report-download a');break;
+ case 10:el=find('对比练习记录');if(el&&!el.disabled)return el.click();break;
+ case 11:case 14:{let menu=q('[aria-label="打开练习列表"]');if(menu?.getClientRects().length&&menu.getAttribute('aria-expanded')!=='true')menu.click();return setTimeout(()=>{if(i===14){let b=find('技术详情');if(b)b.click();else toast('请从左侧练习栏打开技术详情。')}else{let h=q('.session-history');if(h)h.open=true;focusTo(h||q('.session-library'))}},180)}
+ case 13:el=find('生成摘要')||find('打开最新摘要');break;
+ case 15:el=find('恢复已提交的请求')||find('检查连接')||find('延长时间并重试')||find('重新分析')||q('[aria-label="待确认的复盘请求"]')||q('[role="alert"]');if(!el)return toast('当前没有需要恢复的异常。处理方法见“操作与讲稿”。');break
+ }
+ if(!focusTo(el))toast(needs)
+}
+function build(){
+ catalogue.forEach(([name,desc],i)=>{let b=document.createElement('button');b.className='chip';b.innerHTML='<b>'+name+'</b><span>'+desc+'</span>';b.onclick=()=>jump(i);$('#grid').append(b)})
+ ;[0,1,2,3,4,5,6,7,8,9,10,11,14].forEach((i,k)=>{const b=document.createElement('button');b.dataset.n=i;b.title=catalogue[i][1];b.innerHTML='<i>'+String(k+1).padStart(2,'0')+'</i>'+catalogue[i][0];b.onclick=()=>jump(i);$('nav').append(b)})
+}
+const desc=['361 帧 · 14.44 秒','362 帧 · 14.48 秒','344 帧 · 13.76 秒','859 帧 · 34.36 秒','917 帧 · 36.68 秒'];
+async function sync(){
+ try{const r=await fetch('/show/status',{cache:'no-store'});if(!r.ok)throw Error();const x=await r.json();slots=x.clips;statusEl.textContent='● 本地服务在线　'+(x.mode==='deepseek'?'DeepSeek 模式':'离线模式')}catch{statusEl.textContent='服务未连接';slots=[]}
+}
+function panel(samples){
+ $('#pt').textContent=samples?'选择演示录像':'全部功能';
+ $('#hint').textContent=samples?'来自 CPR-Coach 的单机位练习素材。选择后自动上传，核对范围后再手动开始分析。':'选择功能即可在工作台中定位。分析、保存和导出需要你亲自确认。';
+ $('#grid').style.display=samples?'none':'grid';$('#cases').replaceChildren();
+ if(samples){for(const id of slots){let b=document.createElement('button');b.innerHTML='<i>'+id+'</i><div><b>练习 '+id+'</b><br><span>'+desc[+id-1]+'</span></div><span>上传 →</span>';b.onclick=()=>upload(id);$('#cases').append(b)}
+ if(!slots.length)$('#cases').textContent='未找到本地样例，请在工作台中选择视频。'}
+ dialog.showModal()
+}
+async function upload(id){
+ dialog.close();if(loading)return;
+ const input=q('input[type=file]'),doc0=doc();
+ const blocked=()=>q('[aria-label="视频上传进度"]')||find('取消请求')||find('恢复已提交的请求')||q('[aria-label="待确认的复盘请求"]')||q('dialog[open]')||find('新建练习')?.disabled;
+ if(q('video')||q('.result-summary'))return toast('请先保存当前笔记，再点左侧“新建练习”，然后选择录像。');
+ if(!input||blocked()||!find('已连接')&&!doc0.body.innerText.includes('已连接'))return toast('请等待服务连接或当前任务完成，并关闭弹窗后重试。');
+ loading=true;toast('正在读取练习 '+id+'…')
+ try{const r=await fetch('/show/clip/'+id);if(!r.ok)throw Error();const blob=await r.blob();
+ if(!input.isConnected||blocked()||doc0!==doc()||q('video'))throw Error();
+ const W=frame.contentWindow,t=new W.DataTransfer();t.items.add(new W.File([blob],id+'.mp4',{type:'video/mp4'}));input.files=t.files;input.dispatchEvent(new W.Event('change',{bubbles:true}));toast('已选择 '+id+'.mp4，预检通过后点击“开始复盘”。');focusTo(q('#practice-video'))}
+ catch{toast('样例读取失败或工作台已切换。请重新选择。')}finally{loading=false}
+}
+$('#choose').onclick=()=>panel(true);$('#all').onclick=()=>panel(false);$('.close').onclick=()=>dialog.close();
+$('#hide').onclick=()=>document.body.classList.add('hide');$('#mini').onclick=()=>document.body.classList.remove('hide');
+frame.addEventListener('load',()=>{
+ const d=doc();if(!d)return
+ function adjust(){const a=q('a[href="/demo"]');if(a&&!a.dataset.show){a.dataset.show='1';a.textContent='选择演示录像';a.onclick=e=>{e.preventDefault();panel(true)}}
+ for(const p of sel('.upload-guidance p,.upload-guidance li,.upload-guidance small'))if(p.textContent.includes('每秒 30 帧的视频最长 30 秒')&&!p.children.length)p.textContent='每秒 30 帧时最长 37.5 秒，每秒 60 帧时最长 18.75 秒。'}
+ new MutationObserver(adjust).observe(d.body,{childList:true,subtree:true});adjust()
+})
+build();sync();setInterval(sync,15000)
+</script></html>

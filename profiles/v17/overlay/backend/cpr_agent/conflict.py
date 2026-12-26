@@ -266,6 +266,10 @@ class ConflictReview:
         # The old RGB calibrator is not valid for the MobileNet score distribution.
         for k in SHARED:
             probabilities.pop(k, None)
+        for k in (1, 9):
+            if extras.get(f"view_conflict_{k}") and states.get(k) == "not_flagged":
+                states[k] = "uncertain"
+                probabilities.pop(k, None)
         return Assessment(
             states=states,
             source_prediction_ids=old.source_prediction_ids,

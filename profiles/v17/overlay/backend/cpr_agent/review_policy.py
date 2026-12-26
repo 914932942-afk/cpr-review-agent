@@ -8,6 +8,71 @@ VERSION = "paired-roi-v2"
 CONSENSUS_HEAD = "b1921734b051fe59014252e235dd6bc96d11b53ce26dee182db3176e86ae2ffb"
 
 
+VIEW_IDS = (1, 2, 3, 4, 5, 7, 9)
+VIEW_DIGEST = "eaa206b6ff7d2f1530715dd24006a16247cc453e9caf3dd91af738f0d5351c50"
+
+
+def _view_features(header):
+    if "view_check" not in header:
+        return {}
+    v = header["view_check"]
+
+    def number(a):
+        return type(a) in (float, int) and isfinite(a) and 0 <= a <= 1
+
+    if (header.get("status") not in ("ready", "insufficient")
+            or header.get("native_height") != 2160 or not isinstance(v, dict)
+            or v.get("model") != VIEW_DIGEST or v.get("labels") != list(VIEW_IDS)
+            or any(type(i) is not int for i in v["labels"])
+            or not number(v.get("support")) or v["support"] < 0.78
+            or not number(v.get("gap")) or v["gap"] < 0.01
+            or not isinstance(v.get("scores"), list) or len(v["scores"]) != 3
+            or any(not isinstance(row, list) or len(row) != len(VIEW_IDS)
+                   or not all(map(number, row)) for row in v["scores"])):
+        raise ValueError("LOCAL_VIEW_CHECK_INVALID")
+    return {f"view_{j}_{k}": value for j, row in enumerate(v["scores"])
+            for k, value in zip(VIEW_IDS, row)}
+
+
+def _view_changes(result, base, extras, used, total, skeleton_flags):
+    # Never rewrite a multi-error set with a model fitted on single errors.
+    if used != 16 or total != 16 or "view_0_9" not in extras:
+        return result
+    if len(base) > 2:
+        return result
+    changes = dict(result)
+    # Off-axis appearance cannot supply a new tempo error against the motion head.
+    if (11 in changes and 11 not in base and 11 not in skeleton_flags
+            and extras.get("motion_11", 1.0) < 0.50):
+        changes.pop(11)
+    selected = set(base).symmetric_difference(changes)
+    if len(selected) > 2:
+        return changes
+    for k in (1, 9):
+        high = max(extras[f"view_{j}_{k}"] for j in range(3))
+        limit = 0.18 if k == 1 else 0.15
+        if k in selected and high < limit:
+            if k in base:
+                changes[k] = (high, limit)
+            else:
+                changes.pop(k, None)
+    # Require a clear winner in both halves. Do not resurrect a prior veto.
+    candidates = {}
+    for k in (1, 2, 5, 7, 9):
+        if k in base or k in result:
+            continue
+        low = min(extras[f"view_{j}_{k}"] for j in range(3))
+        if low >= 0.30 and all(
+            extras[f"view_{j}_{k}"] >= 0.05 + max(extras[f"view_{j}_{b}"] for b in VIEW_IDS if b != k)
+            for j in range(3)
+        ):
+            candidates[k] = (low, 0.30)
+    if len(candidates) == 1 and len(set(base).symmetric_difference(changes)) < 2:
+        changes.update(candidates)
+    return changes
+
+
+
 def local_features(header):
     if not isinstance(header, dict) or header.get("version") != VERSION or header.get("head") != HEAD:
         raise ValueError("LOCAL_HEAD_BINDING")
@@ -19,7 +84,7 @@ def local_features(header):
             or "consensus_head" in header
         ):
             raise ValueError("LOCAL_FALLBACK_HAS_SCORES")
-        return {}
+        return _view_features(header)
     s = header.get("scores")
     if (
         header.get("status") != "ready"
@@ -83,6 +148,7 @@ def local_features(header):
                 or not all(type(x) in (int, float) and 0 <= x <= 1 for x in rhythm)):
             raise ValueError("INVALID_RHYTHM_EVIDENCE")
         extras["rhythm_floor_11"] = min(rhythm)
+    extras.update(_view_features(header))
     return extras
 
 
@@ -225,7 +291,8 @@ def revise(base, votes, extras, used, total, skeleton, mobile=None, skeleton_fla
         changes = {k: v for k, v in changes.items() if k not in base}
     result = extend(changes, base, votes, extras, used, total, skeleton)
     result = corroborate(result, base, extras, used, total, mobile, skeleton_flags)
-    return bridge(result, base, extras, used, total, skeleton, mobile, skeleton_flags)
+    result = bridge(result, base, extras, used, total, skeleton, mobile, skeleton_flags)
+    return _view_changes(result, base, extras, used, total, skeleton_flags)
 
 
 def near_joint(sk, rgb):
@@ -268,7 +335,20 @@ def check_local(raw, sk, rgb):
         if abs(r["uncalibrated_score"] - s) > 1e-6 or abs(r["threshold"] - t) > 1e-6:
             raise ValueError("LOCAL_SCORE_MISMATCH")
     flags = {f"switched_{k}": float(k in changes) for k in LABELS}
-    flags.update(local_features(rgb["local_review"]))
+    local = local_features(rgb["local_review"])
+    flags.update(local)
+    # A withdrawn finding on which both branches agreed needs human review.
+    if "view_0_9" in local and quality["frames"] == quality["requested_frames"] == 16:
+        agreed = set(sk["predicted_original_label_ids"]) & set(rgb["predicted_original_label_ids"])
+        for k in (1, 9):
+            if k in agreed and k not in raw["predicted_original_label_ids"]:
+                opposing = max(local[f"view_{j}_{k}"] for j in range(3))
+                corroborated = any(
+                    b in VIEW_IDS and min(local[f"view_{j}_{b}"] for j in range(3)) >= 0.35
+                    for b in raw["predicted_original_label_ids"]
+                )
+                if opposing >= 0.10 or not corroborated:
+                    flags[f"view_conflict_{k}"] = 1.0
     for row in rgb["scores"]:
         flags[f"mobile_{row['original_label_id']}"] = row["uncalibrated_score"]
     for row in sk["scores"]:

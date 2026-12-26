@@ -45,7 +45,8 @@ class UploadInspector:
                     cwd=ROOT,
                     env=env,
                     capture_output=True,
-                    timeout=35,
+                    # A full 1125-frame 4K decode can take over 35 s. Keep below the 120 s client limit.
+                    timeout=90,
                     creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
                 )
             except subprocess.TimeoutExpired as exc:

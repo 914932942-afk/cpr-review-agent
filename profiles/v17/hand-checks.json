@@ -1,0 +1,409 @@
+{
+  "scope": "paired engineering regression, not a blind test",
+  "source": "CPR-Coach ann/trainlist.txt, 25 fps ch0 MP4",
+  "pipeline_before": "fcf94848a109ea935485f025fabd50d4762893d83084ff428bbf95ba3545f6f2",
+  "pipeline_after": "47c254fdd6b1aaeba3cc3fd452809cea42fd62a2f690632c9744f0e951f9f288",
+  "samples_per_video": 672,
+  "unchanged": [
+    "points",
+    "confidence",
+    "motion",
+    "mirror_points",
+    "full[:,:1191]",
+    "full[:,1415:]"
+  ],
+  "clips": [
+    {
+      "key": "CPR_Dataset_S1/C00_S1/r01/ch0",
+      "truth": [],
+      "video_sha256": "0374ce6998785330ecf61fc1ba05dca3e8e222d057b06db949cdb8cf54a9255a",
+      "frames": 403,
+      "base": {
+        "hand_points": 0,
+        "nonzero_shape": 0,
+        "m1": [
+          1
+        ],
+        "m2": [],
+        "m3_flagged": [],
+        "m3_uncertain": []
+      },
+      "trial": {
+        "hand_points": 42,
+        "nonzero_shape": 6,
+        "m1": [
+          1
+        ],
+        "m2": [],
+        "m3_flagged": [],
+        "m3_uncertain": []
+      }
+    },
+    {
+      "key": "CPR_Dataset_S1/C01_S1/r01/ch0",
+      "truth": [
+        1
+      ],
+      "video_sha256": "e6350d8adb836e8b2f6d1bfb8f5750051eda310ea995a28e22790a942c6e87ac",
+      "frames": 397,
+      "base": {
+        "hand_points": 8,
+        "nonzero_shape": 0,
+        "m1": [],
+        "m2": [
+          1
+        ],
+        "m3_flagged": [
+          1
+        ],
+        "m3_uncertain": []
+      },
+      "trial": {
+        "hand_points": 46,
+        "nonzero_shape": 13,
+        "m1": [],
+        "m2": [
+          1
+        ],
+        "m3_flagged": [
+          1
+        ],
+        "m3_uncertain": []
+      }
+    },
+    {
+      "key": "CPR_Dataset_S1/C02_S1/r01/ch0",
+      "truth": [
+        2
+      ],
+      "video_sha256": "93757202b303a0911f9c6649e5924379a89a4d93edbec890e1aad92aef6e21b4",
+      "frames": 375,
+      "base": {
+        "hand_points": 1,
+        "nonzero_shape": 0,
+        "m1": [],
+        "m2": [
+          2
+        ],
+        "m3_flagged": [
+          2
+        ],
+        "m3_uncertain": []
+      },
+      "trial": {
+        "hand_points": 40,
+        "nonzero_shape": 4,
+        "m1": [
+          2
+        ],
+        "m2": [
+          2
+        ],
+        "m3_flagged": [
+          2
+        ],
+        "m3_uncertain": []
+      }
+    },
+    {
+      "key": "CPR_Dataset_S1/C03_S1/r01/ch0",
+      "truth": [
+        3
+      ],
+      "video_sha256": "104e938790e10b017c47503f45650387f3c463eab88498b4931d7dd5420c6b82",
+      "frames": 421,
+      "base": {
+        "hand_points": 0,
+        "nonzero_shape": 0,
+        "m1": [
+          3
+        ],
+        "m2": [
+          3
+        ],
+        "m3_flagged": [
+          3
+        ],
+        "m3_uncertain": []
+      },
+      "trial": {
+        "hand_points": 0,
+        "nonzero_shape": 0,
+        "m1": [
+          3
+        ],
+        "m2": [
+          3
+        ],
+        "m3_flagged": [
+          3
+        ],
+        "m3_uncertain": []
+      }
+    },
+    {
+      "key": "SupC14_Dataset/SupC00/r00/ch0",
+      "truth": [],
+      "video_sha256": "9f7086213c801cb7d69189e4066677c8e23b9626f2bd036976ea35b6c24b4760",
+      "frames": 362,
+      "base": {
+        "hand_points": 0,
+        "nonzero_shape": 0,
+        "m1": [],
+        "m2": [],
+        "m3_flagged": [],
+        "m3_uncertain": []
+      },
+      "trial": {
+        "hand_points": 2,
+        "nonzero_shape": 0,
+        "m1": [],
+        "m2": [],
+        "m3_flagged": [],
+        "m3_uncertain": []
+      }
+    },
+    {
+      "key": "SupC14_Dataset/SupC01/r00/ch0",
+      "truth": [
+        1
+      ],
+      "video_sha256": "af259a53c56e2d3580f7e09eb14a995018418f9aca385911f0960e9182a83cf2",
+      "frames": 405,
+      "base": {
+        "hand_points": 0,
+        "nonzero_shape": 0,
+        "m1": [
+          1
+        ],
+        "m2": [
+          1
+        ],
+        "m3_flagged": [
+          1
+        ],
+        "m3_uncertain": []
+      },
+      "trial": {
+        "hand_points": 8,
+        "nonzero_shape": 3,
+        "m1": [
+          1
+        ],
+        "m2": [
+          1
+        ],
+        "m3_flagged": [
+          1
+        ],
+        "m3_uncertain": []
+      }
+    },
+    {
+      "key": "SupC14_Dataset/SupC02/r00/ch0",
+      "truth": [
+        2
+      ],
+      "video_sha256": "1d032bbb5be6b9048e3da2d43a26a5ecbbfbc342d307d88f394aa6c8606d7c0a",
+      "frames": 415,
+      "base": {
+        "hand_points": 0,
+        "nonzero_shape": 0,
+        "m1": [],
+        "m2": [
+          2
+        ],
+        "m3_flagged": [
+          2
+        ],
+        "m3_uncertain": []
+      },
+      "trial": {
+        "hand_points": 21,
+        "nonzero_shape": 3,
+        "m1": [],
+        "m2": [
+          2
+        ],
+        "m3_flagged": [
+          2
+        ],
+        "m3_uncertain": []
+      }
+    },
+    {
+      "key": "SupC14_Dataset/SupC03/r00/ch0",
+      "truth": [
+        3
+      ],
+      "video_sha256": "ce0b887bae60ee1f9dd045a26bd1765f797bfbad42040bf8d0aa5a84e5108f66",
+      "frames": 375,
+      "base": {
+        "hand_points": 7,
+        "nonzero_shape": 0,
+        "m1": [
+          3
+        ],
+        "m2": [
+          3
+        ],
+        "m3_flagged": [
+          3
+        ],
+        "m3_uncertain": []
+      },
+      "trial": {
+        "hand_points": 177,
+        "nonzero_shape": 58,
+        "m1": [
+          3
+        ],
+        "m2": [
+          3
+        ],
+        "m3_flagged": [
+          3
+        ],
+        "m3_uncertain": []
+      }
+    },
+    {
+      "key": "SupC14_Dataset/SupC04/r00/ch0",
+      "truth": [
+        4
+      ],
+      "video_sha256": "c3de89452401997200dc09dfa163abc759bcefbbece17029831a2be0ffd55e11",
+      "frames": 361,
+      "base": {
+        "hand_points": 0,
+        "nonzero_shape": 0,
+        "m1": [
+          1,
+          4
+        ],
+        "m2": [
+          4
+        ],
+        "m3_flagged": [
+          4
+        ],
+        "m3_uncertain": []
+      },
+      "trial": {
+        "hand_points": 33,
+        "nonzero_shape": 4,
+        "m1": [
+          1,
+          4
+        ],
+        "m2": [
+          4
+        ],
+        "m3_flagged": [
+          4
+        ],
+        "m3_uncertain": []
+      }
+    },
+    {
+      "key": "SupC14_Dataset/SupC05/r00/ch0",
+      "truth": [
+        5
+      ],
+      "video_sha256": "e2b159a3d988250345ba0b8e91b56d37d28a683a144c23f17712587cf57f4016",
+      "frames": 355,
+      "base": {
+        "hand_points": 15,
+        "nonzero_shape": 7,
+        "m1": [],
+        "m2": [
+          5
+        ],
+        "m3_flagged": [
+          5
+        ],
+        "m3_uncertain": []
+      },
+      "trial": {
+        "hand_points": 17,
+        "nonzero_shape": 0,
+        "m1": [],
+        "m2": [
+          5
+        ],
+        "m3_flagged": [
+          5
+        ],
+        "m3_uncertain": []
+      }
+    },
+    {
+      "key": "SupC14_Dataset/SupC07/r00/ch0",
+      "truth": [
+        7
+      ],
+      "video_sha256": "e663721ff4b798af1152f8be614e3bb8557c5ffbd35ae76fb2315d448db44be8",
+      "frames": 371,
+      "base": {
+        "hand_points": 10,
+        "nonzero_shape": 0,
+        "m1": [
+          1
+        ],
+        "m2": [
+          7
+        ],
+        "m3_flagged": [
+          7
+        ],
+        "m3_uncertain": []
+      },
+      "trial": {
+        "hand_points": 68,
+        "nonzero_shape": 8,
+        "m1": [
+          1
+        ],
+        "m2": [
+          7
+        ],
+        "m3_flagged": [
+          7
+        ],
+        "m3_uncertain": []
+      }
+    },
+    {
+      "key": "SupC14_Dataset/SupC09/r00/ch0",
+      "truth": [
+        9
+      ],
+      "video_sha256": "1dac1d0092da260a9b816034dc8b15f067b7ee179f4d393ddf25b3cb7352649e",
+      "frames": 459,
+      "base": {
+        "hand_points": 28,
+        "nonzero_shape": 0,
+        "m1": [],
+        "m2": [
+          9
+        ],
+        "m3_flagged": [
+          9
+        ],
+        "m3_uncertain": []
+      },
+      "trial": {
+        "hand_points": 103,
+        "nonzero_shape": 24,
+        "m1": [],
+        "m2": [
+          9
+        ],
+        "m3_flagged": [
+          9
+        ],
+        "m3_uncertain": []
+      }
+    }
+  ]
+}

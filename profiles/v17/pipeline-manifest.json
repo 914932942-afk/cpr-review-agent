@@ -133,7 +133,7 @@
     "scripts/m5_once.py": "0c7adc25286c0ad84d739cee51df5f27d6dd98cb4652bff9ae41bbc4ddefe5bb",
     "scripts/module_slots_worker.py": "585831f24b2c09e45e15cb85d34211f2f0f3c3f45187ec3ebfb9b55d7e517f94",
     "scripts/vision_worker.py": "f9c0abb93358703a72a5715f34c0c304d424742e4d6f90fafa487b74148c5817",
-    "backend/cpr_agent/conflict.py": "f69e4a1df1ba69ce0a1035da2e9b1af16b3b6eaa4d6738d261f41719d195556e",
+    "backend/cpr_agent/conflict.py": "86c4467bbb0f10c0b0ecc36487c25b536086c1fe17907964e12a3d84376ad779",
     "backend/cpr_agent/conflict_policy.py": "a12699160ec038092728de3940d8e9b2b3520ce7186b464fdc814d97cd05e7ba",
     "experiments/m1_fast_v1/m1_vector.py": "63603099b7c288e69fd80fb83981ae260ad15ae0c964b72bdf72b7f0e8ca9fbb",
     "experiments/m1_fast_v1/m1_vector_stage.py": "9d56501f939d7a48a077c5cd2d447ee832a28cf29bed420ca3f617768b464f78",
@@ -141,15 +141,15 @@
     "experiments/m1_fast_v1/m1_consensus.npz": "340d588396428fa44a8765a2b77129b2e02671acd0bbcc0b3792371cd818de78",
     "experiments/m1_fast_v1/routing.py": "ec7f894eb379f582297726bdf851a6959dbd8bf3a766394b689dbf9c1612e3f1",
     "experiments/m1_fast_v1/mirror.py": "5ae9d219aa3d858acfea2ebe347706c45d8602e0d652285f257b5d45bbe36f8b",
-    "experiments/m1_fast_v1/stream_pose.py": "6dd9f1797bde2d05120eb1e3735ea011e5852ddf1322cb61ec9d5f69dedea536",
+    "experiments/m1_fast_v1/stream_pose.py": "664194608152dce39c37e53d1be97e69e65378a06b2bc6147f84155cb2550349",
     "experiments/m1_fast_v1/tracking.py": "c6f819523c8d50b83681bb3630437a76b11719ad5e22a7dc4227a825db9a3f21",
-    "experiments/m1_fast_v1/pose_batch.py": "f85796a8053609b1c0add92bf02d9de532ee9b473369aeade5ae5e78d3e70b4d",
+    "experiments/m1_fast_v1/pose_batch.py": "f6f9078210812bb65bdefa31fd7ea55158a1e264769b18b2561748543ec61340",
     "experiments/m1_fast_v1/sparse_head.py": "37a909ed22bcee937b11fbfc8a8874913f81825640f7c0d8708683648258137d",
     "experiments/m1_fast_v1/compound.npz": "4e3e965be2d3fd2da6317666bf107b4979abfefe89be572bd62664a4398822fa",
     "experiments/m1_fast_v1/local_review.py": "1e83cea507f623add2034142e8137fb2b8e447a897ec4e1a544bdfc202bd0016",
     "experiments/m1_fast_v1/local_head.npz": "a3bdf78752decd527aafd9639c6a632a66ffa1e27b0dd192b4d40cb77fee2473",
-    "experiments/m1_fast_v1/review_runtime.py": "0dc69b655a1ed51c0ef67a54af35c2ec20e706ccb5f0d8070bbec08527501913",
-    "backend/cpr_agent/review_policy.py": "d946a5165a50fe693ece6321f5221c29b03c69fd92f05e2b5047ec16d8b3571b",
+    "experiments/m1_fast_v1/review_runtime.py": "b1018a408f14842e0af578260c13e8ca8be90cff9003b8177cddddea9375c7bd",
+    "backend/cpr_agent/review_policy.py": "89381494311da422bacdd2f59155fb618d1e9cb6be043fd7093a44f647682c81",
     "experiments/m1_fast_v1/motion_v9.py": "50065d7914056001012cf0e29acfb07cef6149576280532d5e9ea2bef7d8e3ff",
     "experiments/m1_fast_v1/forest9.py": "e4c689b572b177f94d184f9212d17bb28ed9a2ee2b6f5002015cfad0844ee90d",
     "experiments/m1_fast_v1/motion_head.npz": "6156152db3dd4a6c6104f2db0532ee984f54f293a29f019f551199ed093adac7",
@@ -164,7 +164,10 @@
     "experiments/m1_fast_v1/joint.npy": "1ee49d9d225650e64f6cb77adc82646fa2b738483f27ced90cd883342b80527a",
     "experiments/m1_fast_v1/motion340.npz": "08508baeb2120d98b25cac0b40d38adbcf1c878ae1eba1fd06c47a7729f8ac44",
     "experiments/m1_fast_v1/tempo17.py": "f9116ca245a2e61f4660b4421e43c72ce919d8e605285370b910d1aa3ea00305",
-    "backend/cpr_agent/upload_validation.py": "c55b78262d81b2649ca912957d25401f6bb3275b6aad352862435556f9336a28"
+    "backend/cpr_agent/upload_validation.py": "e8b5daaf8d861eb1488aded023a95084809852c415987cfa1680c58ff2591083",
+    "experiments/m1_fast_v1/hand_decode.py": "2841e2f5f87c90325ca3e75662fb60ab2a11846a06ef5542d98d36e70e59e55d",
+    "experiments/m1_fast_v1/view.npz": "eaa206b6ff7d2f1530715dd24006a16247cc453e9caf3dd91af738f0d5351c50",
+    "experiments/m1_fast_v1/view_head.py": "fed16b6e216fe51e7ec37f8adc44bedc3bcc15d30fddcd2658f84bd84adb164c"
   },
   "tools": [
     "pose.extract",
@@ -175,5 +178,5 @@
   "training": false,
   "worker_entrypoint": "scripts/module_slots_worker.py",
   "m1_postfilter": "m1-dual-v2",
-  "m1_pose": "stream-anchor-mirror-v1"
+  "m1_pose": "stream-anchor-mirror-hand-shape-v2"
 }

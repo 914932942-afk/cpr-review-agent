@@ -76,7 +76,14 @@ def collect(video, points, confidence, fps=None, sample=None):
         values, d, k = score(model.m, x, z)
     except (RuntimeError, ImportError, OSError, MemoryError) as exc:
         return result("unavailable", reason=type(exc).__name__)
-    if not np.isfinite(values).all() or d > 0.20 or k < 0.30:
+    from view_head import observe
+
+    view = observe(x, z, int(size[1]))
+    if d > 0.20 or k < 0.30:
+        if view is not None:
+            return result("insufficient", native_height=int(size[1]), view_check=view)
+        return result("insufficient")
+    if not np.isfinite(values).all():
         return result("insufficient")
     from forest9 import evaluate
 
@@ -100,6 +107,8 @@ def collect(video, points, confidence, fps=None, sample=None):
     )
 
     try:
+        if view is not None:
+            header["view_check"] = view
         ensemble = LocalConsensus(Path(__file__).with_name("local_consensus.npz"), CONSENSUS_HEAD)
         return dict(
             ensemble.attach(header, x, z), consensus_head=CONSENSUS_HEAD, seconds=time.perf_counter() - start

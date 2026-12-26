@@ -1474,6 +1474,12 @@ export default function App() {
               {hasFindings && displayResponse && (
                 <section className="surface findings-overview" aria-label="结果概览">
                   <h2>{busy ? '上次保存的结果' : '复盘概览'}</h2>
+                  {!sessionCompatible && (
+                    <p role="status">旧版报告 · 可查看和导出。请用原视频新建练习以使用当前模型。</p>
+                  )}
+                  {caps && Object.keys(displayResponse.target_states).length < Object.keys(caps.label_names).length && (
+                    <p>此处仅显示本次所选类别。可在「复盘历史」中打开原始视频复盘，查看当时的检查范围。</p>
+                  )}
                   <ResultSummary
                     key={displayedReportId}
                     claims={displayResponse.classification_claims}
@@ -1481,6 +1487,9 @@ export default function App() {
                     targetStates={displayResponse.target_states}
                     names={caps?.label_names || {}}
                   />
+                  <p className="muted" role="note">
+                    未标记不代表动作合格。从模拟人头端拍摄时，双臂重叠可能被误判为单手按压。若看不清两侧手腕和肘部，请从侧前方重拍后再复盘。
+                  </p>
                 </section>
               )}
               <section
@@ -1608,10 +1617,11 @@ export default function App() {
                           <ul>
                             <li>MP4、MOV 或 WebM · 最大 50 MiB</li>
                             <li>单机位 · 分辨率最高 3840 × 2160</li>
+                            <li>建议从模拟人侧前方斜拍，拍全肩、肘、手腕和按压区域。避免从头顶方向顺着身体拍摄。</li>
                             <li>8 至 1125 帧 · 最长 45 秒</li>
                           </ul>
                           <p className="clip-limits">
-                            每秒 30 帧的视频最长 30 秒，每秒 60 帧的视频最长 15 秒。
+                            帧数和时长需同时满足。30 帧/秒最多 37.5 秒，60 帧/秒最多 18.75 秒。
                           </p>
                           <p className="privacy-note" role="note">
                             <Icon name="lock" size={14} /> 视频仅保存在当前复盘工作区。{' '}
@@ -1716,7 +1726,7 @@ export default function App() {
                       >
                         {busy
                           ? '正在复盘'
-                          : hasFindings
+                          : hasFindings && sourceAvailable
                             ? '查看所选结果'
                             : '开始复盘'}
                         <Icon name="arrow" size={17} />

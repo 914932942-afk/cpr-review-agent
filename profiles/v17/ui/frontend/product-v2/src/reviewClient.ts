@@ -196,7 +196,7 @@ export function uploadVideo<T>(file: File, onProgress: (value: UploadState) => v
   return new Promise((resolve, reject) => {
     const xhr = new XMLHttpRequest();
     xhr.open('POST', '/api/assets');
-    xhr.timeout = 90000;
+    xhr.timeout = 120000;
     xhr.upload.onprogress = (e) => {
       if (e.lengthComputable)
         onProgress({
