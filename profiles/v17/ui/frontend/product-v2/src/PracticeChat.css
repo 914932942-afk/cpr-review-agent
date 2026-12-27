@@ -1,0 +1,125 @@
+.pc-tabs {
+  display: flex;
+  gap: 4px;
+  background: #f2f6f4;
+  border-radius: 10px;
+  margin: 0 16px 12px;
+  padding: 4px;
+}
+.pc-tabs button {
+  flex: 1;
+  background: transparent;
+  color: #4d665f;
+  border: 0;
+  padding: 8px 4px;
+  border-radius: 7px;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.pc-tabs button[aria-pressed="true"] {
+  background: white;
+  box-shadow: 0 1px 4px #14332921;
+  color: #11604f;
+}
+.practice-chat[hidden] {
+  display: none;
+}
+.pc-scope {
+  margin: 0 18px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #556761;
+  font-size: 12px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid #e0e9e6;
+}
+.pc-scope strong {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  flex: 1;
+  color: #163e37;
+}
+.pc-scope button,
+.pc-error button,
+.pc-intro button {
+  cursor: pointer;
+  border: 0;
+  color: #116452;
+  background: transparent;
+  font: inherit;
+  font-weight: 600;
+  padding: 2px;
+}
+.pc-feed {
+  position: relative;
+  height: clamp(220px, calc(100dvh - 440px), 490px);
+  padding: 14px 18px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  overflow-wrap: anywhere;
+  font-size: 14px;
+  line-height: 1.6;
+}
+.pc-intro {
+  padding: 6px 0;
+}
+.pc-feed p {
+  margin: 7px 0 12px;
+  white-space: pre-wrap;
+}
+.pc-intro button {
+  border: 1px solid #d4e8df;
+  background: #f7fbf8;
+  padding: 7px 10px;
+  border-radius: 8px;
+  display: block;
+  margin: 8px 0;
+  font-size: 13px;
+  text-align: left;
+}
+.pc-entry {
+  border-bottom: 1px solid #e3ece7;
+  padding: 4px 0 14px;
+  margin-bottom: 14px;
+}
+.pc-entry:last-child {
+  border-bottom: none;
+}
+.pc-entry .user-message {
+  margin-left: auto;
+  max-width: 90%;
+  width: fit-content;
+}
+.pc-answer small {
+  color: #536d64;
+  font-size: 12px;
+}
+.pc-proof {
+  display: grid;
+  gap: 3px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: #f1f7f3;
+  color: #184b40;
+  font-size: 13px;
+  margin: 7px 0;
+  font-variant-numeric: tabular-nums;
+}
+.pc-error {
+  color: #8a4819;
+}
+.practice-chat .composer-note {
+  line-height: 1.5;
+  padding: 9px 18px 14px;
+  margin: 0;
+}
+@media (max-width: 760px) {
+  .assistant-docked .pc-feed {
+    height: clamp(155px, 28dvh, 330px);
+  }
+}

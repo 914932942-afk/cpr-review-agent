@@ -3,15 +3,14 @@
   "version": "product-v2",
   "analysis_pipeline_sha256": "fcd6a34573ae94a6cd6e8fee18688db09aa8fb9896bb7dde79144ae6a5d0ca92",
   "files": {
-    "frontend/product-v2/dist/assets/index-PNqZCswT.css": "5714fcf7db21c164cfa064ed82ebc2bb9090f9528b5537c4d86ed8fff5dd7a07",
     "frontend/product-v2/dist/icon.svg": "4504974ad2cffe011ba363253c9db2e777800ad987f7723212b3e30750a4d7fa",
-    "frontend/product-v2/dist/index.html": "1a45947ca5184ac4891629f06251955a6333ce3b0d6c3501c38dc33dc498fe14",
+    "frontend/product-v2/dist/index.html": "f319e8541c66801cbd9e98680048f4f2465950a971cc4ca8e996095d5d83a483",
     "frontend/product-v2/index.html": "691f8bd5b0aff594d8101048f192f7a89dcd7e39d7089dc62ada0367d7b37f2d",
     "frontend/product-v2/package-lock.json": "c5f478ab18d7603dcd593c856b29ac03fc17e24ed54baca98fc7ebe041158f05",
     "frontend/product-v2/package.json": "873234d43030177c9a9d3bbcbddfdbd86833cb72793b74ff47a2c3152edfe3fd",
     "frontend/product-v2/public/icon.svg": "4504974ad2cffe011ba363253c9db2e777800ad987f7723212b3e30750a4d7fa",
     "frontend/product-v2/src/AnalysisProgress.tsx": "41a158f0c0433f527c37e50adc712c2ead8af903495c3e254cebef457aaaf3f7",
-    "frontend/product-v2/src/App.tsx": "2a1336980bbc497134551dc602f92eae6cd772d516c8238c69bf6a8c03806e51",
+    "frontend/product-v2/src/App.tsx": "ea10db0f537a628650403c2cd1d3b0d0d5b6029fbe2bac471c2d10fabfcd2612",
     "frontend/product-v2/src/ContextPanel.tsx": "ab98a804368b8eadfddd1be4ac4d980ab45df1441f0b73ae23f26a238db0244a",
     "frontend/product-v2/src/EvidencePanel.tsx": "077b2da1b99fdaec528198fa05d1861196e2f90fa945a27f94ad3b950077f741",
     "frontend/product-v2/src/FocusPicker.tsx": "af66f8d7a8bd2a6fbf841e817e2ac9e1b31161a026a504eca1e0ebb46508b6b0",
@@ -37,9 +36,16 @@
     "frontend/product-v2/src/zh.ts": "7fb4b45c68479a38684cf88ee003464505d21d1d553a9ecc46813afc6426a97d",
     "frontend/product-v2/tsconfig.json": "c0ac4407bc0976bdcfff69ffb9f4b90893eda63cc8370ce8687c5743a277e924",
     "frontend/product-v2/vite.config.ts": "af76ba7b35bba0d74d53ed345c00d56353faf21f4b342a3b56cdd9cc21554200",
-    "scripts/product_frontend.py": "33a8041df0106ab1f522f6497c0a59dbb5ca3bf48828818d81a3bc02c98a05bb",
+    "scripts/product_frontend.py": "c5ef37ac58469f48249b069e99436dd04321127fdf58214cc00bde14e3c7fc9b",
     "scripts/run_main.py": "99d91a7eea6b5ef1a8bf5830741a193fdc33ebd6a3788cb47000a213c516a94a",
     "frontend/product-v2/dist/study.html": "413dd713c7a69ef7cb80ce70dfb495385438f44cb693839cea12e471ab97f775",
-    "frontend/product-v2/dist/assets/index-C9QgFiMr.js": "c9bc86d845d2658e9b9bb550ad4b213de67ab4ece57fb9379436e23a2ec47b77"
+    "scripts/review_chat.py": "9b4a4cd94059348c59e473dd6ac4ad7a0c1955c7a76f6a181113f27bc516f466",
+    "frontend/product-v2/src/practice-guide.json": "e1d8b7227f749797eab797ac37ddb71bfee5e0b350c550a9e6c3469c3218e43c",
+    "frontend/product-v2/src/PracticeChat.css": "e9d5db9faeb883c8e8b4bd86135d4e7241c40728c485d55311ca6b1e9e8390f3",
+    "frontend/product-v2/src/PracticeChat.tsx": "c0f3b4b295028062775d61fa8599f4f1ae35c1ddd344e112d88b1093e115215e",
+    "frontend/product-v2/src/PracticeGuide.css": "c1fa9eac26b9ca1488180cb72082f58dd53fb17ae3049b00e561cbeae44224ba",
+    "frontend/product-v2/src/PracticeGuide.tsx": "3e48e9bc2ea0cf6425a15f3c0a5fa36724f3ec85cb2adb5229b3ad2f492519d5",
+    "frontend/product-v2/dist/assets/index-CEW-iwzR.css": "091b87ba0a0718ef4ca745bbd7367f506b312ea4a452b89a4e4cbcdc2720f38f",
+    "frontend/product-v2/dist/assets/index-CtLkbUG0.js": "16ec67b3661409b71e372aa8e7ab68f7d5d3d56e9874b56f65e500470476b609"
   }
 }

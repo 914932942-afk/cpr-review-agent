@@ -1,3 +1,5 @@
+import PracticeGuide from './PracticeGuide';
+import PracticeChat from './PracticeChat';
 import { zh, localLabels, moduleName, practiceName } from './zh';
 import { useEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
@@ -216,6 +218,8 @@ export default function App() {
     }
   });
   const [assistantDocked, setAssistantDocked] = useState(false);
+  const questionAction = useRef<((question: string) => void) | null>(null);
+  const [taskMode,setTaskMode]=useState(false);
   const assistantTrigger = useRef<HTMLButtonElement>(null);
   const [noteSuggestion, setNoteSuggestion] = useState<{
     session: string;
@@ -524,7 +528,7 @@ export default function App() {
       checking = true;
       const started = generation;
       try {
-        const h = await api<{ status: string }>('/health');
+        const h = await api<{ status: string; llm_details?:GatewayStatus }>('/health');
         if (disposed || started !== generation) return;
         if (h.status !== 'ok') throw Error('服务暂不可用');
         if (!ready || force) {
@@ -540,6 +544,7 @@ export default function App() {
           capsReady.current = true;
           setConnectionRevision((v) => v + 1);
         }
+        if (h.llm_details) setCaps(c=>c && c.llm.connection_verified!==h.llm_details!.connection_verified?{...c,llm:h.llm_details!}:c);
         ready = true;
         setHealth(true);
         setConnectionIssue(false);
@@ -933,6 +938,10 @@ export default function App() {
   const sourceAvailable = !bound || boundContext?.source_status === 'available';
   const canFollowUp =
     canReview && hasFindings && sourceAvailable && !pending && !busy && !queuedWrite;
+  const guideOnly = !!contextError || !sessionCompatible || !!queuedWrite || !!uploadIssue;
+  const showChat = llmEnabled && !taskMode && !busy;
+  const chatReportId = guideOnly ? null : displayedReportId;
+  useEffect(()=>{setTaskMode(false)},[workspace?.session_id]);
   const plannedTools = (() => {
     const plan = [...events]
       .reverse()
@@ -987,6 +996,7 @@ export default function App() {
     }
   }
   function revealAssistant() {
+    setTaskMode(false);
     rememberAssistantLayout(true);
     flushSync(() => {
       setAssistantDocked(window.matchMedia('(max-width: 760px)').matches);
@@ -1027,7 +1037,7 @@ export default function App() {
     }
   }
   async function ask(goal?: Goal, message = '') {
-    if (goal?.intent !== 'analyse') setAssistantOpen(true);
+    if (goal?.intent !== 'analyse') {setTaskMode(true);setAssistantOpen(true);}
     setLastMessage(
       message ||
         (goal?.intent === 'summarise'
@@ -1997,6 +2007,11 @@ export default function App() {
                     disabled={!canFollowUp}
                     onExplain={(id) => {
                       revealAssistant();
+                      if (llmEnabled && questionAction.current) {
+                        const label = caps?.label_names[id] || '这项动作';
+                        questionAction.current('请解释「' + label + '」的结果和判断依据，回放时该看什么？');
+                        return;
+                      }
                       setTargets([id]);
                       void perform(() =>
                         ask({
@@ -2080,10 +2095,11 @@ export default function App() {
                   <h2>复盘助手</h2>
                   <p>
                     {llmEnabled
-                      ? '提问、回看动作并保存摘要'
+                      ? showChat ? 'DeepSeek · 中英文' : '任务与历史'
                       : '分步了解本次复盘'}
                   </p>
                 </div>
+                <PracticeGuide />
                 <button
                   className="icon-button"
                   aria-label="收起复盘助手"
@@ -2095,9 +2111,24 @@ export default function App() {
                 </button>
                 <span
                   className="assistant-online"
-                  title={llmEnabled ? 'AI 辅助复盘已开启' : '引导式复盘可用'}
+                  style={{background: llmEnabled && caps?.llm.connection_verified ? '#1a876d' : '#91a2a1'}}
+                  title={llmEnabled ? (caps?.llm.connection_verified ? 'DeepSeek 已成功连接' : 'DeepSeek 已配置，首次提问后验证') : '引导式复盘可用'}
                 />
               </div>
+              {llmEnabled && <>
+                <div className="pc-tabs" role="group" aria-label="助手模式">
+                  <button type="button" disabled={busy} aria-pressed={showChat} onClick={()=>setTaskMode(false)}>智能问答</button>
+                  <button type="button" aria-pressed={!showChat} onClick={()=>setTaskMode(true)}>复盘任务</button>
+                </div>
+                <PracticeChat key={JSON.stringify([workspace?.session_id,chatReportId])}
+                  screen={uploadIssue?'upload_error':!sessionCompatible?'legacy':contextError||error?'error':pending||queuedWrite?'pending':chatReportId?'results':workspace?'ready':'start'}
+                  problem={uploadIssue || contextError || error}
+                  action={questionAction} active={showChat} session={workspace?.session_id||null}
+                  report={chatReportId} name={workspace?.name}
+                  disabled={!health||pending||busy}
+                  onVerified={()=>setCaps(c=>c?{...c,llm:{...c.llm,connection_verified:true}}:c)} />
+              </>}
+              {!showChat && <>
               {(!workspace || uploadIssue) && (
                 <div className="assistant-upload-help">
                   <strong>
@@ -2218,7 +2249,7 @@ export default function App() {
               </div>
               <form
                 className="message-composer"
-                aria-label="向复盘助手提问"
+                aria-label="提交复盘任务"
                 onSubmit={(e) => {
                   e.preventDefault();
                   if (
@@ -2232,15 +2263,15 @@ export default function App() {
                     void perform(() => ask(undefined, text));
                 }}
               >
-                <label className="sr-only" htmlFor="request-text">
+                <label className="sr-only" htmlFor="task-request-text">
                   你的问题
                 </label>
                 <textarea
-                  id="request-text"
+                  id="task-request-text"
                   value={text}
                   onChange={(e) => setText(e.target.value)}
                   placeholder={
-                    workspace ? '想了解这次练习的哪些细节？' : '添加视频后即可提问…'
+                    workspace ? '输入任务，例如查找手臂弯曲的参考视频' : '添加视频后即可提问…'
                   }
                   maxLength={2000}
                   disabled={pending || busy || !!queuedWrite || !canReview}
@@ -2263,7 +2294,7 @@ export default function App() {
                   <button
                     className="send-message"
                     type="submit"
-                    aria-label="发送消息"
+                    aria-label="提交任务"
                     disabled={
                       pending ||
                       busy ||
@@ -2279,9 +2310,10 @@ export default function App() {
               </form>
               <p className="composer-note">
                 {llmEnabled
-                  ? '视频不会发送给大语言模型。'
+                  ? '此处提交复盘任务。连续追问请使用智能问答。'
                   : '发送后，请在表单中确认任务。'}
               </p>
+              </>}
               {busy && activeRun?.status !== 'waiting_user' && (
                 <button
                   className="cancel-request quiet"

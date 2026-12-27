@@ -1,0 +1,107 @@
+.guide-link,
+.guide-sheet button {
+  background: #eef6f2;
+  border: 1px solid #d6e8df;
+  color: #155f50;
+  font-size: 13px;
+  border-radius: 8px;
+  cursor: pointer;
+  padding: 7px 10px;
+}
+.guide-link {
+  white-space: nowrap;
+  padding: 5px 8px;
+  margin-left: auto;
+}
+.guide-sheet {
+  width: min(680px, 94vw);
+  height: min(720px, 86dvh);
+  border: none;
+  padding: 22px;
+  border-radius: 17px;
+  color: #143730;
+  text-align: left;
+  box-shadow: 0 20px 70px #042d2933;
+  background: #fff;
+}
+.guide-sheet[open] {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.guide-sheet::backdrop {
+  background: #0c24239c;
+}
+.guide-sheet header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 18px;
+}
+.guide-sheet input {
+  border-radius: 9px;
+  border: 1px solid #bccfc9;
+  background: white;
+  padding: 10px 13px;
+  width: 100%;
+  font-size: 15px;
+}
+.guide-sheet .guide-links {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.guide-sheet button[aria-pressed='true'] {
+  background: #146453;
+  color: white;
+}
+.guide-body {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  line-height: 1.75;
+  padding-right: 6px;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+.guide-body h3 {
+  font-size: 15px;
+  margin: 0 0 6px;
+  color: #15624c;
+}
+.guide-body section + section {
+  margin-top: 20px;
+}
+.guide-body summary {
+  cursor: pointer;
+  padding: 11px 0;
+  font-weight: 600;
+}
+.guide-body details {
+  border-bottom: 1px solid #dfe9e2;
+}
+.guide-body p {
+  font-size: 14px;
+  line-height: 1.75;
+  margin: 0 0 12px;
+  color: #39534c;
+}
+.guide-body a {
+  display: block;
+  padding: 3px 0;
+  color: #196653;
+  text-decoration: underline;
+}
+@media (max-width: 600px) {
+  .guide-sheet {
+    padding: 14px;
+  }
+  .guide-link {
+    font-size: 12px;
+  }
+  .assistant-heading:has(.guide-link) {
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+}
